@@ -520,7 +520,10 @@ def test_process_and_save_without_models_still_saves(sine_wav, tmp_path, inject_
     s.process_and_save(output_path=str(tmp_path))
     header, rows = _read_saved_csv(str(tmp_path))
     assert rows[0]["syncopation_score"] != "" and rows[0]["key"] != ""
-    assert "genre" not in header and "pitch_median_hz" not in header
+    # The cells of the missing models are empty, and `errors` says why
+    assert rows[0]["genre"] == "" and rows[0]["pitch_median_hz"] == ""
+    assert rows[0]["status"] == "partial" and rows[0]["missing"] == ""
+    assert rows[0]["errors"].count("not installed (run mireasy-download-models)") == 2
 
 
 def test_save_timeseries_prefix(sine_wav, tmp_path):

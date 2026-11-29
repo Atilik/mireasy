@@ -46,7 +46,7 @@ analyzing that folder gives:
 | 04_chords_c_major_80bpm.mp3 | 81.1 | 31 | C | major | −16.7 | 861 | … |
 | 05_quiet_ambient_no_drums.mp3 | 81.1 ‡ | 0 | A | major | −31.2 | 251 | … |
 
-(…plus genre, mood, pitch, and more, 45 columns in total, grouped by topic;
+(…plus genre, mood, pitch, and more, 45 measure columns in total, grouped by topic;
 see [Measures](measures.md) for every column's meaning.)
 
 The sample set is deliberately imperfect, because real results are too:

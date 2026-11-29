@@ -242,6 +242,11 @@ def detect_pitch_crepe(audio_file_path):
     return time, frequency, confidence
 
 
+def key_profile():
+    """The key profile of Essentia's KeyExtractor, as it is used here (its default)."""
+    return KeyExtractor().paramValue("profileType")
+
+
 def detect_key(audio_file_path):
     """
     Detect musical key and scale using Essentia's KeyExtractor.

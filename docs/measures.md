@@ -257,6 +257,35 @@ Classification uses **Essentia** neural network models with Discogs-EffNet embed
 
 ---
 
+## Status, missing values, errors and how the file was made
+
+Every exported CSV also says how each file went and how the numbers were made.
+
+| Column | Meaning |
+|--------|---------|
+| `status` | `ok`: every measure that was asked for has a value. `partial`: the file was read, but at least one measure has no value. `failed`: the file could not be analysed at all. |
+| `missing` | The cells whose value does not exist for this audio, by column name, with the reason. Example: `bpm, meter, beat_ioi_mean, beat_ioi_std: fewer than 2 beats found`. |
+| `errors` | The cells that could not be computed because something went wrong, by column name, with the reason. Example: a model file is not installed. For a file with status `failed`, the reason is here. |
+| `mireasy_version` | The MIReasy version that wrote the file. |
+| `analysis_date` | Date and time of the export. |
+| `beat_model`, `separation_model`, `classifier_models`, `pitch_model`, `key_method` | The model or method behind the measures. Each of these columns is only there when the file holds measures that come from it. |
+| `software_versions` | The versions of Python and of the analysis packages. |
+| `parameters` | The settings that were used, as `name=value` pairs. |
+
+How to read a cell:
+
+- **A number, also 0:** a real measured value.
+- **An empty cell that is named in `missing`:** the value does not exist for this audio, for example a tempo when fewer than 2 beats were found.
+- **An empty cell that is named in `errors`:** the value could not be computed. Fix the reason and run it again.
+- **No column:** the measure was not asked for.
+- **Status `failed`:** the file could not be read. It still has a row, so no file goes missing from the CSV.
+
+A file counts as silent only when every one of its samples is exactly zero. A silent file is not analysed. Its row holds the facts about the file, and `missing` says "all measures: the file is silent (all samples are zero)".
+
+The columns always come in the same order.
+
+---
+
 ## Time Series Export
 
 All time-series data can be saved as a NumPy `.npz` archive:

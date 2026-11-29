@@ -136,7 +136,8 @@ def test_partial_process_separates_and_skips_missing_pitch_model(
     out = capsys.readouterr().out
     assert "Skipped pitch" in out
     rows, npz = _saved(str(tmp_path))
-    assert rows[0]["syncopation_score"] != "" and "pitch_median_hz" not in rows[0]
+    assert rows[0]["syncopation_score"] != ""
+    assert rows[0]["pitch_median_hz"] == "" and "pitch_median_hz" in rows[0]["errors"]
     assert len(npz) == 1
 
 

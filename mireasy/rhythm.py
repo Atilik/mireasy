@@ -12,6 +12,12 @@ from beat_this.inference import Audio2Beats
 # BEAT THIS! singleton (lazy-loaded)
 _beat_this_model = None
 
+# Settings that are also written to the exported CSV (mireasy/export.py).
+BEAT_CHECKPOINT = "final0"     # BEAT THIS! checkpoint
+BEAT_DBN = False               # no DBN post-processing
+DRUM_LOWPASS_HZ = 1500         # low-pass on the drum track before onset detection
+ONSET_DELTA = 0.25             # peak-picking threshold for the drum onsets
+
 def _get_beat_this_model():
     """Return a cached Audio2Beats instance (loads model once)."""
     global _beat_this_model
@@ -19,7 +25,7 @@ def _get_beat_this_model():
         import torch
         
         device = "cuda" if torch.cuda.is_available() else "cpu"
-        _beat_this_model = Audio2Beats(checkpoint_path="final0", device=device, dbn=False)
+        _beat_this_model = Audio2Beats(checkpoint_path=BEAT_CHECKPOINT, device=device, dbn=BEAT_DBN)
     return _beat_this_model
 
 
@@ -238,12 +244,11 @@ def syncopation_score(beat_times, separated_drums, sr=44100, beats_per_bar=4, on
         
         # Low-pass filter (from Path 2 logic)
         nyquist = 0.5 * sr
-        cutoff_hz = 1500
-        b_low, a_low = signal.butter(4, cutoff_hz / nyquist, btype="low")
+        b_low, a_low = signal.butter(4, DRUM_LOWPASS_HZ / nyquist, btype="low")
         drums_lp = normalize(signal.filtfilt(b_low, a_low, drums_y))
         
         # Detect onsets
-        onset_times = onset_detection(drums_lp, sr, delta=0.25)
+        onset_times = onset_detection(drums_lp, sr, delta=ONSET_DELTA)
     
     # Quantize onsets to the SONG's beat grid (with downbeat alignment if available)
     pattern, num_bars = _pattern_from_beats_and_onsets(

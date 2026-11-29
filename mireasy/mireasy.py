@@ -8,7 +8,9 @@ from datetime import datetime
 
 from .plot import plot_beats as _plot_beats, plot_waveform as _plot_waveform, plot_beats_and_onsets as _plot_beats_and_onsets, plot_interactive as _plot_interactive, plot_session_boxplots as _plot_session_boxplots, plot_spectrogram as _plot_spectrogram
 from .rhythm import detect_beats, get_bpm, onset_detection, syncopation_score
-from .core import load_audio, write_to_csv, stimulus_help as _stimulus_help, stimulus_print as _stimulus_print, stimulus_print_all as _stimulus_print_all, session_help as _session_help, session_print as _session_print, participant_help as _participant_help, participant_print as _participant_print, clear, AUDIO_EXTS, natural_key
+from .core import load_audio, stimulus_help as _stimulus_help, stimulus_print as _stimulus_print, stimulus_print_all as _stimulus_print_all, session_help as _session_help, session_print as _session_print, participant_help as _participant_help, participant_print as _participant_print, clear, AUDIO_EXTS, natural_key, VOICED_CONFIDENCE
+from .export import (finish_row, failed_row, export_csv,
+                     CLASSIFIER_COLUMNS, PITCH_COLUMNS, SYNCOPATION_COLUMNS)
 from .dsp import normalize, get_loudness, get_rms, get_crest_factor_db, compute_fluctuation as _compute_fluctuation, spectral_irregularity as _spectral_irregularity, compute_spectral_features as _compute_spectral_features
 from .play import play_audio, play_interactive as _play_interactive, sonify_beats as _sonify_beats, sonify_beats_and_onsets as _sonify_beats_and_onsets
 from .separate import separate
@@ -95,6 +97,9 @@ class Stimulus:
         self._fluctuation = None
         self._irregularity = None
         self._spectral_features = None  # dict of per-frame arrays
+        # Steps that gave no result: step -> (kind, column names, reason), where
+        # kind is "missing" or "errors", the CSV column the reason goes to.
+        self._problems = {}
 
     # Audio Properties
     def _load_audio_if_needed(self):
@@ -377,10 +382,37 @@ class Stimulus:
             results = _classify_all(self.audio_file_path)
         except (FileNotFoundError, ValueError) as e:
             print(f"  ⚠️  Skipped genre/voice/mood: {e}")
+            if isinstance(e, FileNotFoundError):    # something is wrong with the setup
+                kind, reason = "errors", "model files not installed (run mireasy-download-models)"
+            else:                                   # the audio is too short for the model
+                reason = str(e).replace(self.audio_file_path, "").rstrip(": ")
+                kind, reason = "missing", reason[:1].lower() + reason[1:]
+            self._problems["genre"] = (kind, CLASSIFIER_COLUMNS, reason)
             return
+        self._problems.pop("genre", None)
         self._genre_predictions = results["genre"]
         self._voice_instrumental = results["voice_instrumental"]
         self._mood = results["mood"]
+
+    def _silent_so_not_analysed(self):
+        """True for a silent file, after saying so. A silent file has nothing
+        to measure, and the models would still give an answer for it that
+        means nothing. So it is not analysed."""
+        if not self.is_silent:
+            return False
+        print(f"  [Skipped] {self.audio_file_name}: the file is silent, it is not analysed.")
+        return True
+
+    def _pitch_or_note(self):
+        """Run CREPE. When its model file is missing, warn and remember why."""
+        try:
+            self._pitch_if_needed()
+        except FileNotFoundError as e:
+            print(f"  ⚠️  Skipped pitch: {e}")
+            self._problems["pitch"] = (
+                "errors", PITCH_COLUMNS, "model file not installed (run mireasy-download-models)")
+            return
+        self._problems.pop("pitch", None)
 
     def classify(self):
         """
@@ -391,15 +423,14 @@ class Stimulus:
         Model-based parts are skipped with a warning when the optional
         models are not installed (python download_models.py).
         """
+        if self._silent_so_not_analysed():
+            return
         print(f"Classifying {self.audio_file_name}...\n")
         self._classify_genre_voice_mood()
 
         # Pitch (separate model)
         print("  Running CREPE pitch detection...")
-        try:
-            self._pitch_if_needed()
-        except FileNotFoundError as e:
-            print(f"  ⚠️  Skipped pitch: {e}")
+        self._pitch_or_note()
 
         # Key/scale detection (algorithmic, needs no model files)
         print("  Detecting key/scale...")
@@ -431,7 +462,7 @@ class Stimulus:
 
         # Pitch
         if self._pitch_freq is not None:
-            voiced = self._pitch_freq[self._pitch_conf > 0.5]
+            voiced = self._pitch_freq[self._pitch_conf > VOICED_CONFIDENCE]
             if len(voiced) > 0:
                 print(f"  {'Pitch':<20s} {float(np.median(voiced)):.1f} Hz")
             else:
@@ -504,7 +535,7 @@ class Stimulus:
     def _voiced_pitch(self):
         """Return voiced pitch frequencies (confidence > 0.5)."""
         self._pitch_if_needed()
-        return self._pitch_freq[self._pitch_conf > 0.5]
+        return self._pitch_freq[self._pitch_conf > VOICED_CONFIDENCE]
 
     @property
     def pitch(self):
@@ -651,7 +682,7 @@ class Stimulus:
             row["scale"] = self._scale
             row["key_strength"] = float(self._key_strength)
         if self._pitch_freq is not None:
-            voiced = self._pitch_freq[self._pitch_conf > 0.5]
+            voiced = self._pitch_freq[self._pitch_conf > VOICED_CONFIDENCE]
             if len(voiced) > 0:
                 row["pitch_median_hz"] = float(np.median(voiced))
                 row["pitch_mean_hz"] = float(np.mean(voiced))
@@ -713,6 +744,23 @@ class Stimulus:
                 row[f"mood_{m}"] = float(v)
         return row
 
+    @property
+    def is_silent(self):
+        """True when every sample of the file is exactly zero."""
+        return not np.any(self.y)
+
+    def _export_row(self):
+        """The CSV row of this file: its measures plus `status` and `notes`.
+
+        A silent file has nothing to measure, so its row only holds the facts
+        about the file.
+        """
+        if self.is_silent:
+            facts = {"filename": self.audio_file_name, "duration": self.duration,
+                     "sr": self.sr, "n_channels": self.n_channels}
+            return finish_row(facts, silent=True)
+        return finish_row(self._collect_attrs(), problems=self._problems.values())
+
     def save(self, output_path=None):
         """
         Save currently-calculated attributes to a CSV file.
@@ -723,8 +771,7 @@ class Stimulus:
             Folder to write the Analysis directory in. Defaults to the
             current working directory.
         """
-        row = self._collect_attrs()
-        write_to_csv([row], output_path=output_path)
+        export_csv([self._export_row()], output_path=output_path)
 
     def save_timeseries(self, output_path=None, prefix=None):
         """
@@ -786,6 +833,9 @@ class Stimulus:
             If True, also save all time series as a .npz file.
         """
         print(f"Processing {self.audio_file_name}...")
+        if self._silent_so_not_analysed():
+            self.save(output_path=output_path)
+            return
         # Trigger beat detection + BPM
         _ = self.bpm
         # Trigger separation (no confirmation, batch mode)
@@ -805,6 +855,8 @@ class Stimulus:
     def _partial_process(self, rhythm=False, syncopation=False, genre=False,
                          pitch=False, key=False, spectral=False):
         """Compute only the selected feature groups (no saving)."""
+        if self._silent_so_not_analysed():
+            return
         if rhythm:
             _ = self.bpm                        # beat detection (BEAT THIS!) only
         if syncopation:
@@ -817,10 +869,7 @@ class Stimulus:
         if genre:
             self._classify_genre_voice_mood()   # warns & skips if models missing
         if pitch:
-            try:
-                self._pitch_if_needed()
-            except FileNotFoundError as e:
-                print(f"  ⚠️  Skipped pitch: {e}")
+            self._pitch_or_note()
         if key:
             self._key, self._scale, self._key_strength = \
                 _detect_key(self.audio_file_path)
@@ -966,6 +1015,8 @@ class Session:
     def __init__(self, folder_path, sr=44100):
         self.folder_path = folder_path
         self.items = []
+        # (filename, reason) of audio files that could not be read
+        self.unreadable = []
         
         if not os.path.isdir(folder_path):
             raise ValueError(f"Path is not a directory: {folder_path}")
@@ -984,6 +1035,7 @@ class Session:
                  except Exception as e:
                      reason = str(e) or type(e).__name__
                      print(f"  [Skipped] {fname}: unreadable audio ({reason})")
+                     self.unreadable.append((fname, reason))
         
 
 
@@ -994,7 +1046,7 @@ class Session:
         print(f"Processing {len(self.items)} items...")
 
         # Check how many items need drum separation
-        need_sep = [s for s in self.items if s.separated_drums is None]
+        need_sep = [s for s in self.items if s.separated_drums is None and not s.is_silent]
         if do_separate is None:
             do_separate = True
             if need_sep:
@@ -1008,6 +1060,8 @@ class Session:
                     print("Skipping drum separation. Syncopation scores will not be calculated.")
 
         for s in self.items:
+            if s.is_silent:
+                continue    # not analysed; classify() says so on the screen
             # Trigger BPM
             _ = s.bpm
             
@@ -1024,6 +1078,8 @@ class Session:
                         s.syncopation_score(meter=True)
                 except Exception as e:
                     print(f"  [Skipped syncopation] {s.audio_file_name}: {e}")
+                    s._problems["syncopation"] = (
+                        "errors", SYNCOPATION_COLUMNS, (str(e) or type(e).__name__)[:200])
 
     @property
     def average_fluctuation(self):
@@ -1047,6 +1103,14 @@ class Session:
             return float("nan")
         return float(np.mean([s.irregularity for s in self.items]))
 
+    def _export_rows(self):
+        """One CSV row per audio file of the folder, in file order. A file
+        that could not be read gets a row too, with status `failed`."""
+        rows = [s._export_row() for s in self.items]
+        rows += [failed_row(name, f"file could not be read ({reason})")
+                 for name, reason in self.unreadable]
+        return sorted(rows, key=lambda row: natural_key(row["filename"]))
+
     def save(self, output_path=None):
         """
         Save currently-calculated attributes of every item to a CSV file.
@@ -1057,8 +1121,7 @@ class Session:
             Folder to write the Analysis directory in. Defaults to the
             current working directory.
         """
-        rows = [s._collect_attrs() for s in self.items]
-        write_to_csv(rows, output_path=output_path)
+        export_csv(self._export_rows(), output_path=output_path)
 
     def save_timeseries(self, output_path=None):
         """Save each song's computed time series as a .npz file."""
@@ -1086,25 +1149,26 @@ class Session:
         if index is not None:
             item = self[index]  # 1-based via __getitem__
             print(f"Processing stimulus {index}: {item.audio_file_name}...")
-            # Trigger beat detection → BPM
-            _ = item.beat_times
-            # Trigger separation + syncopation (skip per-song confirmation)
-            if item.separated_drums is None:
-                item.separate(confirm=False)
-            item.syncopation_score()
-            item.syncopation_score(meter=True)
-            item.classify()
-            item._compute_spectral_if_needed()
+            if not item._silent_so_not_analysed():
+                # Trigger beat detection → BPM
+                _ = item.beat_times
+                # Trigger separation + syncopation (skip per-song confirmation)
+                if item.separated_drums is None:
+                    item.separate(confirm=False)
+                item.syncopation_score()
+                item.syncopation_score(meter=True)
+                item.classify()
+                item._compute_spectral_if_needed()
             print("Processing complete.")
-            rows = [item._collect_attrs()]
-            write_to_csv(rows, output_path=output_path)
+            export_csv([item._export_row()], output_path=output_path)
             if timeseries:
                 item.save_timeseries(output_path=output_path)
         else:
             self._process_all_items()
             for s in self.items:
                 s.classify()
-                s._compute_spectral_if_needed()
+                if not s.is_silent:
+                    s._compute_spectral_if_needed()
             print("Processing complete.")
             self.save(output_path=output_path)
             if timeseries:
@@ -1219,9 +1283,17 @@ class Participant:
     def __init__(self, folder_path, sr=44100):
         self.folder_path = folder_path
         self.sessions = []
+        # (folder name, reason) of session folders that could not be loaded
+        self.unreadable_sessions = []
 
         if not os.path.isdir(folder_path):
             raise ValueError(f"Path is not a directory: {folder_path}")
+
+        # Audio files next to the session folders are not analysed.
+        self.ignored_files = [
+            name for name in sorted(os.listdir(folder_path), key=natural_key)
+            if not _is_hidden(name) and os.path.isfile(os.path.join(folder_path, name))
+            and os.path.splitext(name)[1].lower() in AUDIO_EXTS]
 
         print(f"Loading participant from: {folder_path}...")
 
@@ -1235,6 +1307,7 @@ class Participant:
                     self.sessions.append(sess)
                 except Exception as e:
                     print(f"  [Skipped] {name}: {e}")
+                    self.unreadable_sessions.append((name, str(e) or type(e).__name__))
 
         self.n_sessions = len(self.sessions)
         print(f"Loaded {self.n_sessions} sessions.")
@@ -1259,20 +1332,31 @@ class Participant:
         vals = [s.irregularity for sess in self.sessions for s in sess.items]
         return float(np.mean(vals)) if vals else float("nan")
 
+    def _export_rows(self, sessions=None):
+        """CSV rows of the given sessions (default: all of them), with the
+        session name first. Whatever could not be analysed gets a row too."""
+        everything = sessions is None
+        sessions = self.sessions if everything else sessions
+        rows = []
+        for i, session in enumerate(sessions):
+            session_name = os.path.basename(session.folder_path)
+            # session column first, so grouped CSVs read naturally
+            rows += [{"session": session_name, **row} for row in session._export_rows()]
+            if i < len(sessions) - 1:
+                rows.append({})  # Blank row between sessions
+        if everything:
+            rows += [failed_row("", f"session folder could not be read ({reason})", session=name)
+                     for name, reason in self.unreadable_sessions]
+            rows += [failed_row(name, "not analysed: the file is not inside a session folder",
+                                session="")
+                     for name in self.ignored_files]
+        return rows
+
     def save(self, output_path=None):
         """
         Save current attributes of every song in every session to a single CSV.
         """
-        rows = []
-        for i, session in enumerate(self.sessions):
-            session_name = os.path.basename(session.folder_path)
-            for s in session.items:
-                # session column first, so grouped CSVs read naturally
-                row = {"session": session_name, **s._collect_attrs()}
-                rows.append(row)
-            if i < self.n_sessions - 1:
-                rows.append({})  # Blank row between sessions
-        return write_to_csv(rows, output_path=output_path)
+        return export_csv(self._export_rows(), output_path=output_path)
 
     def process_and_save(self, output_path=None, index=None, timeseries=False):
         """
@@ -1298,24 +1382,21 @@ class Participant:
             session._process_all_items()
             for s in session.items:
                 s.classify()
-                s._compute_spectral_if_needed()
+                if not s.is_silent:
+                    s._compute_spectral_if_needed()
             print("Processing complete.")
-            rows = []
-            for s in session.items:
-                # session column first, so grouped CSVs read naturally
-                row = {"session": session_name, **s._collect_attrs()}
-                rows.append(row)
             if timeseries:
                 for s in session.items:
                     s.save_timeseries(output_path=output_path, prefix=session_name)
-            return write_to_csv(rows, output_path=output_path)
+            return export_csv(self._export_rows([session]), output_path=output_path)
         else:
             print(f"Processing {self.n_sessions} sessions...")
             
             # Global prompt for demucs separation across all sessions
             all_need_sep = []
             for session in self.sessions:
-                all_need_sep.extend([s for s in session.items if s.separated_drums is None])
+                all_need_sep.extend([s for s in session.items
+                                     if s.separated_drums is None and not s.is_silent])
                 
             do_separate = True
             if all_need_sep:
@@ -1334,7 +1415,8 @@ class Participant:
                 session._process_all_items(do_separate=do_separate)
                 for s in session.items:
                     s.classify()
-                    s._compute_spectral_if_needed()
+                    if not s.is_silent:
+                        s._compute_spectral_if_needed()
             print("\nProcessing complete.")
             result = self.save(output_path=output_path)
             if timeseries:

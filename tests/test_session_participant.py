@@ -298,11 +298,12 @@ def test_session_partial_process_save_rhythm(session_folder, tmp_path, inject_rh
 def test_session_partial_process_save_syncopation(session_folder, tmp_path, inject_rhythm):
     sess = Session(session_folder)
     for s in sess.items:
-        inject_rhythm(s, dur=2.0)               # drums injected -> no Demucs
+        inject_rhythm(s)                        # drums injected -> no Demucs
     sess.partial_process_save(output_path=str(tmp_path), syncopation=True)
     header, rows = _read_saved_csv(str(tmp_path))
     assert "syncopation_score" in header and "syncopation_score_meter" in header
-    assert all(r["syncopation_score"] != "" for r in rows)
+    assert all(float(r["syncopation_score"]) >= 0 for r in rows)    # real numbers, not "nan"
+    assert all(r["status"] == "ok" for r in rows)
     assert "genre" not in header
 
 

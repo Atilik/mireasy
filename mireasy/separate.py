@@ -18,6 +18,11 @@ from .core import AUDIO_EXTS
 # Global cache for the model
 _MODEL = None
 
+# Settings that are also written to the exported CSV (mireasy/export.py).
+MODEL_NAME = "htdemucs"
+SHIFTS = 0          # no random time shift: the same file gives the same stem
+OVERLAP = 0.25
+
 
 def _load_model():
     """Load the htdemucs model, from disk without the internet when possible.
@@ -32,7 +37,7 @@ def _load_model():
         import huggingface_hub
         from demucs.hf import get_hf_model
     except ImportError:
-        return get_model(name="htdemucs")
+        return get_model(name=MODEL_NAME)
 
     download = huggingface_hub.hf_hub_download
 
@@ -42,12 +47,12 @@ def _load_model():
     # Demucs looks this function up when it loads, so it gets the disk-only one.
     huggingface_hub.hf_hub_download = from_disk_only
     try:
-        return get_hf_model("htdemucs")
+        return get_hf_model(MODEL_NAME)
     except Exception:
         pass        # not on disk yet
     finally:
         huggingface_hub.hf_hub_download = download
-    return get_model(name="htdemucs")
+    return get_model(name=MODEL_NAME)
 
 
 def _load_audio(file, samplerate, channels):
@@ -134,7 +139,7 @@ def separate(file, target_source="drums", gpu=None):
     # different syncopation score, on every run. The ~0.1 dB quality gain of
     # the shift trick is irrelevant for onset detection.
     waveform = waveform.unsqueeze(0)
-    sources = apply_model(model, waveform, shifts=0, split=True, overlap=0.25,
+    sources = apply_model(model, waveform, shifts=SHIFTS, split=True, overlap=OVERLAP,
                           progress=True, device=device)[0]
 
     # Map sources to names

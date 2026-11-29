@@ -9,6 +9,9 @@ from datetime import datetime
 # Audio formats mireasy loads (Session scanning, CLI, separation)
 AUDIO_EXTS = ('.wav', '.mp3', '.flac', '.aif', '.aiff', '.ogg', '.m4a')
 
+# A pitch frame counts as voiced when CREPE's confidence is above this value.
+VOICED_CONFIDENCE = 0.5
+
 
 def natural_key(name):
     """
@@ -43,7 +46,7 @@ def load_audio(audio_file_path, sr=44100, mono=False):
     return y, sr
 
 
-def write_to_csv(rows, output_path=None):
+def write_to_csv(rows, output_path=None, columns=None):
     """
     Write a list of row-dicts to a timestamped CSV inside an
     Analysis_{DD-MM-YYYY} folder.
@@ -55,6 +58,8 @@ def write_to_csv(rows, output_path=None):
     output_path : str or None
         Parent directory for the Analysis folder.
         Defaults to the current working directory.
+    columns : list[str] or None
+        Column order. Defaults to the order in which the keys first appear.
 
     Returns
     -------
@@ -78,8 +83,8 @@ def write_to_csv(rows, output_path=None):
         n += 1
 
     # Collect all unique keys across rows to handle sparse data
-    all_keys = []
-    seen = set()
+    all_keys = list(columns or [])
+    seen = set(all_keys)
     for row in rows:
         for k in row:
             if k not in seen:
@@ -204,7 +209,7 @@ def stimulus_print(stimulus):
         print(f"  Mood     : {top_mood} ({stimulus._mood[top_mood]*100:.0f}%)  [0–100%]")
     if getattr(stimulus, '_pitch_freq', None) is not None:
         import numpy as _np
-        voiced = stimulus._pitch_freq[stimulus._pitch_conf > 0.5]
+        voiced = stimulus._pitch_freq[stimulus._pitch_conf > VOICED_CONFIDENCE]
         if len(voiced) > 0:
             print(f"  Pitch    : {float(_np.median(voiced)):.1f} Hz  [~50–2000]")
 
