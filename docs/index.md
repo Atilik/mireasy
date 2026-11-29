@@ -68,6 +68,27 @@ which stimuli is part of using MIR responsibly.
 - **Interactive Player**: A built-in GUI player (`play()`) to view waveforms, spectrograms (linear/log/mel), and pitch contours, while sonifying detected beats and onsets over the audio.
 - **Batch Processing**: Automatic process and save everything as CSV (`process_and_save()`).
 
+## Citing MIReasy
+
+If you use MIReasy in your research, please cite it:
+
+> Kucukoglu, M. A., Provias, V., Muñoz Vidal, E., Ripollés, P., & Fuentes, M. (2026).
+> *MIReasy: A music information retrieval toolbox for researchers outside MIR*
+> (Version 0.1.0.dev0) [Computer software]. https://github.com/Atilik/mireasy
+
+Please also cite the tools that computed your measures. They are listed on the
+[References](references.md) page.
+
+## License and intended use
+
+**MIReasy is intended for non-commercial research.** Some of the pretrained models it uses have
+non-commercial restrictions or unclear licensing terms. As such, the toolbox as a whole has not
+been cleared for commercial use.
+
+MIReasy's own code is under the GNU Affero General Public License, version 3
+([LICENSE.md](https://github.com/Atilik/mireasy/blob/main/LICENSE.md)).
+[Dependency licenses](DEPENDENCY_LICENSES.md) lists the license of every tool and model it builds on.
+
 ```{toctree}
 :hidden:
 :maxdepth: 2

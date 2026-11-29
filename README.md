@@ -59,6 +59,14 @@ programming involved, and **[CONTRIBUTING.md](https://github.com/Atilik/mireasy/
 through it click by click**.
 Feature requests and pull requests are covered there too.
 
+## ✍️ Citing MIReasy
+
+If you use MIReasy in your research, please cite it:
+
+> Kucukoglu, M. A., Provias, V., Muñoz Vidal, E., Ripollés, P., & Fuentes, M. (2026).
+> *MIReasy: A music information retrieval toolbox for researchers outside MIR*
+> (Version 0.1.0.dev0) [Computer software]. https://github.com/Atilik/mireasy
+
 ## 📚 References
 
 mireasy stands on established open-source MIR software. If you use mireasy in your
@@ -67,7 +75,12 @@ research, please also cite the tools that computed your measures: they are liste
 
 ## License
 
-MIReasy's own code is under the BSD 3-Clause license ([LICENSE.md](https://github.com/Atilik/mireasy/blob/main/LICENSE.md)).
-Some of the tools it builds on have stronger terms: Essentia is AGPL-3.0, and the model weights are for
-non-commercial or research use only. So MIReasy is free to use for research, but it is not cleared for
-commercial use. Details are in [DEPENDENCY_LICENSES.md](https://github.com/Atilik/mireasy/blob/main/DEPENDENCY_LICENSES.md).
+**MIReasy is intended for non-commercial research.** Some of the pretrained models it uses have
+non-commercial restrictions or unclear licensing terms. As such, the toolbox as a whole has not
+been cleared for commercial use.
+
+MIReasy's own code is under the GNU Affero General Public License, version 3
+([LICENSE.md](https://github.com/Atilik/mireasy/blob/main/LICENSE.md)).
+Copyright (C) 2026 Mehmet Atilay Kucukoglu.
+Details on the tools and models it builds on are in
+[DEPENDENCY_LICENSES.md](https://github.com/Atilik/mireasy/blob/main/DEPENDENCY_LICENSES.md).

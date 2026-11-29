@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use MIReasy in your research, please cite it as below."
+type: software
+title: "MIReasy: A music information retrieval toolbox for researchers outside MIR"
+authors:
+  - family-names: Kucukoglu
+    given-names: Mehmet Atilay
+  - family-names: Provias
+    given-names: Vasiliki
+  - family-names: Muñoz Vidal
+    given-names: Eva
+  - family-names: Ripollés
+    given-names: Pablo
+  - family-names: Fuentes
+    given-names: Magdalena
+version: 0.1.0.dev0
+date-released: 2026-11-29
+license: AGPL-3.0-only
+url: "https://github.com/Atilik/mireasy"
+repository-code: "https://github.com/Atilik/mireasy"

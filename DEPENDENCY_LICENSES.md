@@ -2,16 +2,22 @@
 
 What MIReasy is built on, and under which license. Checked on 2026-11-24
 against the package metadata of a new installation (87 packages) and the
-publishers' own pages.
+publishers' own pages. On 2026-11-29 every license was checked against the
+[FSF license list](https://www.gnu.org/licenses/license-list.html) for use
+together with AGPL-3.0.
 
 ## Summary
 
-1. **MIReasy's own code is BSD 3-Clause.** It contains no copied third-party
-   code.
-2. **Essentia is AGPL-3.0.** MIReasy uses it for key detection, pitch (CREPE)
-   and the genre, mood and voice classifiers. If you pass MIReasy on together
-   with Essentia, the AGPL conditions can apply to the whole. MTG also offers
-   Essentia under a commercial license on request.
+1. **MIReasy's own code is AGPL-3.0** (GNU Affero General Public License,
+   version 3 only, see [LICENSE.md](LICENSE.md)). You may use, change and
+   share it. If you share it, or offer a changed version as a service over a
+   network, you must make your source code available under the same license.
+   MIReasy contains no copied third-party code.
+2. **Every package MIReasy depends on can be combined with AGPL-3.0.**
+   Essentia is AGPL-3.0 itself. MIReasy uses it for key detection, pitch
+   (CREPE) and the genre, mood and voice classifiers. MTG also offers
+   Essentia under a commercial license on request. All other packages are
+   under MIT, BSD, ISC, Apache-2.0, LGPL or MPL-2.0.
 3. **The Essentia models are CC BY-NC-SA 4.0: non-commercial use only.** This
    covers the genre, mood, voice and CREPE pitch models that
    `mireasy-download-models` fetches from MTG.
@@ -20,7 +26,9 @@ publishers' own pages.
    that were only usable for research purpose." Drum separation, and so the
    syncopation score, should be treated as research use only.
 
-In short: MIReasy is free to use for research. It is not cleared for
+In short: MIReasy is intended for non-commercial research. Some of the
+pretrained models it uses have non-commercial restrictions or unclear
+licensing terms. As such, the toolbox as a whole has not been cleared for
 commercial use.
 
 ## Direct dependencies
