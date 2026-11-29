@@ -1,7 +1,7 @@
 """Sphinx configuration for the MIReasy documentation site.
 
 Design: the site's pages live in this folder (index, installation, guide,
-measures, references) and are the single home of the long documentation; the
+audio_descriptors) and are the single home of the long documentation; the
 repository README is a short pointer to them. Two documents stay at the
 repository root because GitHub surfaces them there (CONTRIBUTING,
 DEPENDENCY_LICENSES); those are copied in at build time, unchanged except for
@@ -38,7 +38,7 @@ SYNCED = {
 }
 
 # Top-level pages of the site (the navigation itself is the toctree in index.md).
-PAGES = ["index", "installation", "guide", "measures", "references",
+PAGES = ["index", "installation", "guide", "audio_descriptors",
          "CONTRIBUTING", "DEPENDENCY_LICENSES", "ai_usage"]
 
 # A link whose label is plain text, or a badge: a link whose label is an image.

@@ -1,6 +1,6 @@
 """
 Doc-drift guard: every attribute that the user guide (docs/guide.md), the
-measures page (docs/measures.md) and the help() texts tell users to type must
+Audio descriptors page (docs/audio_descriptors.md) and the help() texts tell users to type must
 actually exist. Catches renames like `stimuli` -> `session` or
 `.toussaint_sync_score` before users do.
 """
@@ -63,8 +63,8 @@ def test_guide_names_exist(objects):
     assert _missing(pairs, objects) == []
 
 
-def test_measures_page_names_exist(objects):
-    text = _read("docs/measures.md")
+def test_descriptors_page_names_exist(objects):
+    text = _read("docs/audio_descriptors.md")
     pairs = PREFIXED.findall(text)
     # The feature tables list Stimulus attributes as `.name`
     for line in text.splitlines():
@@ -73,6 +73,23 @@ def test_measures_page_names_exist(objects):
                       for n in _expand(token)]
     assert len(pairs) > 40
     assert _missing(pairs, objects) == []
+
+
+def test_every_csv_descriptor_is_explained_in_the_methods_table():
+    # The table "How every descriptor is computed" must name every column of
+    # the CSV. A new descriptor without a row there fails this test.
+    from mireasy.export import COLUMNS
+    text = _read("docs/audio_descriptors.md")
+    section = text[text.index("## How every descriptor is computed"):text.index("## References")]
+    rows = [line for line in section.splitlines() if line.startswith("| ")][1:]
+    assert len(rows) >= 11
+    named = set()
+    for row in rows:
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        assert len(cells) == 6 and all(cells), f"a cell is empty in the row of {cells[0]}"
+        for token in re.findall(r"`([a-z0-9_/]+)`", cells[3]):
+            named.update(_expand(token))
+    assert [name for name in COLUMNS if name not in named] == []
 
 
 @pytest.mark.parametrize("who, helper", [

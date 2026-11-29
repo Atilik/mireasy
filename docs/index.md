@@ -2,11 +2,11 @@
 
 **Easy to use, accessible, and reproducible Music Information Retrieval (MIR) for researchers outside of MIR.**
 
-MIReasy is built for researchers outside of MIR who need established audio measures for their stimuli.
+MIReasy is built for researchers outside of MIR who need established audio descriptors for their stimuli.
 MIReasy gives you tempo, loudness, syncopation, key, pitch, genre, mood, and more without 
 writing any code. Drag and drop an audio folder or file of an experiment and it extracts the information 
 using established MIR tools and produces a CSV with one row per stimulus through one interface. 
-Please see the [References](references.md) page for more information on the incorporated methodologies. 
+Please see the [Audio descriptors](audio_descriptors.md) page for more information on the incorporated methodologies. 
 
 **All analysis runs locally on your computer.** The internet is needed only to install the
 software and download the analysis models once. Your audio files and your results never
@@ -14,7 +14,7 @@ leave your machine.
 
 You can work in two ways: an interactive shell to load, analyze, and visualize audio
 individually, by session (folder of songs), or by participant (folder of sessions); or from
-your own Python scripts and notebooks ([Measures](measures.md)).
+your own Python scripts and notebooks ([Audio descriptors](audio_descriptors.md)).
 
 ---
 
@@ -29,7 +29,7 @@ your own Python scripts and notebooks ([Measures](measures.md)).
 python -c 'from mireasy import mireasy; mireasy("/path/to/my_stimuli").process_and_save(".")'
 ```
 
-You get a CSV with one row per stimulus and 45 columns of measures. `bpm` is your
+You get a CSV with one row per stimulus and 45 columns of audio descriptors. `bpm` is your
 tempo, `loudness_lufs` your loudness, and `spectral_centroid_mean` your spectral
 brightness.
 
@@ -46,14 +46,14 @@ analyzing that folder gives:
 | 04_chords_c_major_80bpm.mp3 | 81.1 | 31 | C | major | −16.7 | 861 | … |
 | 05_quiet_ambient_no_drums.mp3 | 81.1 ‡ | 0 | A | major | −31.2 | 251 | … |
 
-(…plus genre, mood, pitch, and more, 45 measure columns in total, grouped by topic;
-see [Measures](measures.md) for every column's meaning.)
+(…plus genre, mood, pitch, and more, 45 descriptor columns in total, grouped by topic;
+see [Audio descriptors](audio_descriptors.md) for every column's meaning.)
 
 The sample set is deliberately imperfect, because real results are too:
 **†** file 02 shows a *double-time octave error* (187.5 ≈ 2 × 95): a known
-behavior of beat trackers on off-beat-heavy material; **‡** beat-based measures
+behavior of beat trackers on off-beat-heavy material; **‡** beat-based descriptors
 are not meaningful for non-rhythmic audio like file 05, and the key of
-drums-only files (01, 02) is likewise noise. Knowing which measures apply to
+drums-only files (01, 02) is likewise noise. Knowing which descriptors apply to
 which stimuli is part of using MIR responsibly.
 
 ---
@@ -76,8 +76,8 @@ If you use MIReasy in your research, please cite it:
 > *MIReasy: A music information retrieval toolbox for researchers outside MIR*
 > (Version 0.1.0.dev0) [Computer software]. https://github.com/Atilik/mireasy
 
-Please also cite the tools that computed your measures. They are listed on the
-[References](references.md) page.
+Please also cite the tools that computed your descriptors. They are listed on the
+[Audio descriptors](audio_descriptors.md#references) page.
 
 ## License and intended use
 
@@ -95,9 +95,8 @@ MIReasy's own code is under the GNU Affero General Public License, version 3
 
 Installation <installation>
 Using MIReasy <guide>
-Measures <measures>
+Audio descriptors <audio_descriptors>
 API reference <api/index>
-References <references>
 Contributing <CONTRIBUTING>
 Dependency licenses <DEPENDENCY_LICENSES>
 AI usage disclosure <ai_usage>

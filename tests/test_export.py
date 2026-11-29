@@ -1,4 +1,4 @@
-"""Tests for what the exported CSV says besides the measures (mireasy/export.py).
+"""Tests for what the exported CSV says besides the descriptors (mireasy/export.py).
 
 A reader of the CSV must be able to tell four things apart without the
 terminal: a real zero, a missing value (it does not exist for this audio), a
@@ -29,7 +29,7 @@ from test_separate import _demucs_model_on_disk
 from test_stimulus import fake_models  # noqa: F401  (fixture re-export)
 
 HOW_COLUMNS = ["mireasy_version", "analysis_date", "software_versions", "parameters"]
-ALL_SILENT = f"all measures: {SILENT_NOTE}"
+ALL_SILENT = f"all descriptors: {SILENT_NOTE}"
 
 
 def _read(path):
@@ -93,7 +93,7 @@ def test_fewer_than_two_beats_empties_tempo_meter_and_beat_intervals():
 
 @pytest.mark.parametrize("value, reason", [
     (float("nan"), "loudness_lufs: shorter than 0.4 s"),
-    (float("-inf"), "loudness_lufs: too quiet to measure"),
+    (float("-inf"), "loudness_lufs: quieter than -70 LUFS, the lower limit of the standard"),
 ])
 def test_loudness_without_a_value_is_missing_with_the_reason(value, reason):
     row = finish_row({"filename": "a.wav", "loudness_lufs": value})
@@ -161,7 +161,7 @@ def test_silent_file_is_recognised_by_exact_zeros_only(tmp_path, sine_wav):
     assert not Stimulus(sine_wav).is_silent
 
 
-def test_silent_file_gets_a_row_with_the_reason_and_no_measures(tmp_path):
+def test_silent_file_gets_a_row_with_the_reason_and_no_descriptors(tmp_path):
     s = Stimulus(_wav(tmp_path / "silent.wav", np.zeros(2 * SR)))
     row = s._export_row()
     assert set(row) == {"filename", "status", "missing", "errors", "duration", "sr", "n_channels"}
@@ -392,7 +392,7 @@ def test_every_export_names_version_date_software_and_settings():
     assert f"fluctuation_bands={defaults['n_bands'].default}" in how["parameters"]
 
 
-def test_a_model_is_named_only_when_one_of_its_measures_is_in_the_export():
+def test_a_model_is_named_only_when_one_of_its_descriptors_is_in_the_export():
     basics = provenance([{"filename": "a.wav", "loudness_lufs": -20.0}])
     assert not {"beat_model", "separation_model", "classifier_models", "pitch_model",
                 "key_method"} & set(basics)
@@ -442,7 +442,7 @@ def test_a_package_that_is_not_installed_is_reported_as_unknown():
 # ── the file ────────────────────────────────────────────────
 
 def test_the_fixed_column_order_is_the_order_of_a_full_analysis(sine_wav, inject_rhythm):
-    # COLUMNS decides the order of the CSV. It must list every measure of a
+    # COLUMNS decides the order of the CSV. It must list every descriptor of a
     # full analysis, in the order in which the analysis collects them.
     s = Stimulus(sine_wav)
     inject_rhythm(s)
@@ -517,5 +517,5 @@ def test_hard_files_end_to_end_with_the_real_models(tmp_path, monkeypatch, capsy
     for column in ("beat_model", "separation_model", "classifier_models", "pitch_model",
                    "key_method"):
         assert tone[column] != "", column
-    measures = [name for name in header if name in COLUMNS]
-    assert measures == [name for name in COLUMNS if name in header]     # the fixed order
+    descriptors = [name for name in header if name in COLUMNS]
+    assert descriptors == [name for name in COLUMNS if name in header]     # the fixed order

@@ -15,7 +15,7 @@ import yaml
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(REPO, "docs")
 
-SITE_PAGES = ["index", "installation", "guide", "measures", "references", "ai_usage"]
+SITE_PAGES = ["index", "installation", "guide", "audio_descriptors", "ai_usage"]
 SYNCED_DOCS = ["CONTRIBUTING.md", "DEPENDENCY_LICENSES.md"]
 SITE = "https://mireasy.readthedocs.io"
 
@@ -63,10 +63,31 @@ def test_long_docs_live_only_on_the_site():
         assert not os.path.exists(os.path.join(REPO, gone)), f"{gone} is back at the root"
     readme = _read("README.md")
     assert len(readme.splitlines()) < 100, "the README grew long again; long text belongs in docs/"
-    for page in ("installation", "guide", "measures", "api/index", "references"):
+    for page in ("installation", "guide", "audio_descriptors", "api/index"):
         assert f"{SITE}/en/latest/{page}.html" in readme, f"README does not link the {page} page"
     with open(os.path.join(REPO, "pyproject.toml"), "rb") as f:
         assert tomllib.load(f)["project"]["urls"]["Documentation"] == SITE
+
+
+def test_paper_references_are_in_one_place_only():
+    # One list to keep up to date: the References section of the Audio
+    # descriptors page. No second list on another page, in the README or inside
+    # the descriptor sections.
+    assert not os.path.exists(os.path.join(DOCS, "references.md")), "the References page is back"
+    pages = {name: _read("docs", name) for name in os.listdir(DOCS)
+             if name.endswith(".md") and name not in SYNCED_DOCS}
+    pages["README.md"] = _read("README.md")
+    descriptors = pages["audio_descriptors.md"]
+    assert "*Reference:" not in descriptors
+    citations = [line for line in descriptors[descriptors.index("## References"):].splitlines()
+                 if line.startswith("- ")]
+    assert len(citations) >= 18
+    for citation in citations:
+        title = citation.split("). ", 1)[1].strip("*").split(".")[0].split("*")[0]
+        found = sum(text.count(title) for text in pages.values())
+        assert found == 1, f"this paper is cited in full {found} times: {title}"
+    for page in ("index.md", "README.md"):
+        assert "audio_descriptors.md#references" in pages[page] or "audio_descriptors.html#references" in pages[page]
 
 
 def test_conf_syncs_the_root_documents_and_mocks_the_heavy_deps():

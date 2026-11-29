@@ -37,7 +37,7 @@ Everything above, plus these three things let us fix problems fast:
 ## Requesting a feature
 
 Open an issue and describe the **research use case** rather than the
-implementation: "I need measure X per stimulus because my study does Y" helps
+implementation: "I need descriptor X per stimulus because my study does Y" helps
 us more than "add function X". We maintain this tool for researchers outside
 MIR, so knowing *why* shapes *what* we build.
 
@@ -55,7 +55,7 @@ Developers are welcome. The workflow is standard:
      fast** (synthetic audio, no model downloads), and new tests should be too.
    - Anything needing networks or heavy models goes behind the
      `MIREASY_RUN_SLOW=1` gate.
-   - New user-facing attributes/metrics need a row in `docs/measures.md`. The
+   - New user-facing attributes/metrics need a row in `docs/audio_descriptors.md`. The
      doc-drift tests will remind you.
 4. Open a **pull request** against `main` describing what and why. For larger
    changes, open an issue first so we can discuss the approach before you

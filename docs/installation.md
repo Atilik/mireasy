@@ -23,7 +23,7 @@ pip3 install https://github.com/Atilik/mireasy/archive/refs/heads/main.zip
 mireasy-download-models
 ```
 
-The first line installs MIReasy and everything it needs (about 2 GB, a few minutes). The second downloads the models for the genre, mood and pitch measures (about 45 MB).
+The first line installs MIReasy and everything it needs (about 2 GB, a few minutes). The second downloads the models for the genre, mood and pitch descriptors (about 45 MB).
 
 **Linux note:** Ubuntu's system Python refuses to install packages directly ("externally-managed-environment"). Create a private environment first, then run the two lines above inside it:
 
@@ -40,7 +40,7 @@ Repeat the `source` line in every new Terminal before using MIReasy.
 mireasy --demo
 ```
 
-This opens the five test songs that come with MIReasy. The first start can take up to a minute, and a loading bar shows that it is working. Type `session.print()` to list the songs, `stimulus.bpm` for the tempo of the first one, or `session.process_and_save(".")` to write a CSV with every measure. Leave with `exit()`.
+This opens the five test songs that come with MIReasy. The first start can take up to a minute, and a loading bar shows that it is working. Type `session.print()` to list the songs, `stimulus.bpm` for the tempo of the first one, or `session.process_and_save(".")` to write a CSV with every audio descriptor. Leave with `exit()`.
 
 For your own audio:
 

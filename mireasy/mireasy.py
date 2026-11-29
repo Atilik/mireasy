@@ -396,7 +396,7 @@ class Stimulus:
 
     def _silent_so_not_analysed(self):
         """True for a silent file, after saying so. A silent file has nothing
-        to measure, and the models would still give an answer for it that
+        to analyse, and the models would still give an answer for it that
         means nothing. So it is not analysed."""
         if not self.is_silent:
             return False
@@ -750,9 +750,9 @@ class Stimulus:
         return not np.any(self.y)
 
     def _export_row(self):
-        """The CSV row of this file: its measures plus `status` and `notes`.
+        """The CSV row of this file: its descriptors plus `status`, `missing` and `errors`.
 
-        A silent file has nothing to measure, so its row only holds the facts
+        A silent file is not analysed, so its row only holds the facts
         about the file.
         """
         if self.is_silent:

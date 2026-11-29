@@ -14,14 +14,14 @@ Generative AI was used in the making of MIReasy. This page says which tools were
 
 ## What the authors did
 
-- The authors decided what MIReasy does. The features, the measures, the use cases and the design are theirs.
+- The authors decided what MIReasy does. The features, the audio descriptors, the use cases and the design are theirs.
 - The authors checked every line of the documentation.
 - The authors tested the toolbox by hand on their own audio.
 
 ## How the results were checked
 
 - Every change is run against an automated test suite of more than 300 tests, on Linux and macOS.
-- The measures are tested on signals where the right answer is known.
+- The audio descriptors are tested on signals where the right answer is known.
 - The licenses and the references were checked against their original sources.
 
 The authors are responsible for everything in this project.

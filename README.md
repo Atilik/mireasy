@@ -9,7 +9,7 @@
 
 **Easy to use, accessible, and reproducible Music Information Retrieval (MIR) for researchers outside of MIR.**
 
-MIReasy is built for researchers outside of MIR who need established audio measures for their stimuli.
+MIReasy is built for researchers outside of MIR who need established audio descriptors for their stimuli.
 MIReasy gives you tempo, loudness, syncopation, key, pitch, genre, mood, and more without
 writing any code. Drag and drop an audio folder or file of an experiment and it extracts the information
 using established MIR tools and produces a CSV with one row per stimulus through one interface.
@@ -29,9 +29,8 @@ Everything is on the documentation site, **<https://mireasy.readthedocs.io>**:
 
 - [Installation](https://mireasy.readthedocs.io/en/latest/installation.html): step by step, no terminal experience needed
 - [Using MIReasy](https://mireasy.readthedocs.io/en/latest/guide.html): the interactive shell, the player, exporting a CSV
-- [Measures](https://mireasy.readthedocs.io/en/latest/measures.html): what every column means
+- [Audio descriptors](https://mireasy.readthedocs.io/en/latest/audio_descriptors.html): what every column means, how it is computed, and the references
 - [API reference](https://mireasy.readthedocs.io/en/latest/api/index.html): for your own scripts and notebooks
-- [References](https://mireasy.readthedocs.io/en/latest/references.html): the methods behind the measures
 
 ## 🛠️ Install
 
@@ -53,7 +52,7 @@ To analyze your own audio: `mireasy /path/to/your/audio/`. New to the terminal? 
 
 ## 🆘 Getting help
 
-Stuck, found a bug, or unsure what a measure means? **Open an issue** at
+Stuck, found a bug, or unsure what an audio descriptor means? **Open an issue** at
 <https://github.com/Atilik/mireasy/issues>. It's a public message to us, no
 programming involved, and **[CONTRIBUTING.md](https://github.com/Atilik/mireasy/blob/main/CONTRIBUTING.md) walks you
 through it click by click**.
@@ -70,8 +69,8 @@ If you use MIReasy in your research, please cite it:
 ## 📚 References
 
 mireasy stands on established open-source MIR software. If you use mireasy in your
-research, please also cite the tools that computed your measures: they are listed on the
-[References](https://mireasy.readthedocs.io/en/latest/references.html) page.
+research, please also cite the tools that computed your descriptors: they are listed on the
+[Audio descriptors](https://mireasy.readthedocs.io/en/latest/audio_descriptors.html#references) page.
 
 ## License
 

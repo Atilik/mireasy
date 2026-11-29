@@ -1,7 +1,7 @@
 # Analysis modules
 
 The functions the classes above delegate to. Useful when you want a single
-measure on your own arrays rather than the full object model.
+descriptor on your own arrays rather than the full object model.
 
 ## Rhythm, beats and syncopation
 

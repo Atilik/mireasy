@@ -18,7 +18,7 @@ mireasy /path/to/participant_folder/
 
 This drops you into an interactive Python shell pre-loaded with your data. Leave it with `exit()` or Ctrl-D.
 
-Prefer scripts or notebooks? See [Measures](measures.md): `from mireasy import Stimulus, Session, Participant`.
+Prefer scripts or notebooks? See [From your own Python scripts](#from-your-own-python-scripts) below: `from mireasy import Stimulus, Session, Participant`.
 
 ---
 
@@ -90,6 +90,40 @@ Results are written to `output_folder/Analysis_DD-MM-YYYY/mireasy_HH-MM-SS.csv` 
 - `participant.average_fluctuation` / `participant.average_irregularity`: Same, across every song in every session.
 
 ---
+
+## From your own Python scripts
+
+```python
+from mireasy import Stimulus, Session
+
+# Single file
+s = Stimulus("song.wav")
+
+# Compute everything and save a CSV
+s.process_and_save()
+
+# Also save the time series as an .npz file
+s.process_and_save(timeseries=True)
+
+# Compute only the selected groups and save a CSV.
+# Groups: rhythm (beats and BPM, fast), syncopation (Demucs, slow),
+# genre, pitch, key, spectral
+s.partial_process_save(rhythm=True, pitch=True)
+
+
+# Folder of files
+session = Session("path/to/folder/")
+session.process_and_save()
+
+# Selected groups work at every level
+session.partial_process_save(rhythm=True)
+
+# Mean fluctuation and mean spectral irregularity across the songs
+session.average_fluctuation
+session.average_irregularity
+```
+
+The meaning of every column is on the [Audio descriptors](audio_descriptors.md) page.
 
 ## 🛠 Advanced Features
 

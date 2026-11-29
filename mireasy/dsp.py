@@ -77,7 +77,7 @@ def get_crest_factor_db(y):
     """
     Crest factor: peak-to-RMS ratio of the whole signal, in dB.
 
-    A dynamic-range measure. Sustained, compressed material (a loud pad,
+    A dynamic-range descriptor. Sustained, compressed material (a loud pad,
     heavily limited pop) sits around 3–8 dB; sparse, transient material
     (solo drums, plucked notes with silence between them) reaches 15–25 dB.
     A pure sine is 3.01 dB, a square wave 0 dB.
@@ -86,7 +86,7 @@ def get_crest_factor_db(y):
     ----------
     y : np.ndarray
         Audio signal.  Mono (n_samples,) or stereo (n_channels, n_samples);
-        stereo is mixed to mono first, like the other loudness measures.
+        stereo is mixed to mono first, like the other loudness descriptors.
 
     Returns
     -------
@@ -266,7 +266,7 @@ def spectral_irregularity(y, sr, n_fft=2048, hop_length=512):
     """
     Compute spectral irregularity (Jensen, 1999).
 
-    Measures the variability of successive spectral peaks.
+    Describes the variability of successive spectral peaks.
 
     Formula (Jensen):
         irregularity = sum((a_k - a_{k+1})^2) / sum(a_k^2)

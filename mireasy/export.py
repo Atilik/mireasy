@@ -1,4 +1,4 @@
-"""What an exported CSV says besides the measures.
+"""What an exported CSV says besides the descriptors.
 
 Two things are added to every export:
 
@@ -13,8 +13,8 @@ Two things are added to every export:
 
 One rule holds for every cell: it holds a real value or it is empty. NaN,
 infinity, and a 0 that only means "nothing found" are never written. Every
-empty cell of a measure that was asked for is named in ``missing`` or in
-``errors``. A measure that was not asked for has no column.
+empty cell of a descriptor that was asked for is named in ``missing`` or in
+``errors``. A descriptor that was not asked for has no column.
 """
 import inspect
 import math
@@ -29,7 +29,7 @@ from .core import VOICED_CONFIDENCE, write_to_csv
 
 SILENT_NOTE = "the file is silent (all samples are zero)"
 
-# Every measure column, in the order of the CSV.
+# Every descriptor column, in the order of the CSV.
 PITCH_COLUMNS = ("pitch_median_hz", "pitch_mean_hz", "pitch_std_hz",
                  "pitch_conf_mean", "pitch_conf_std")
 SYNCOPATION_COLUMNS = ("syncopation_score", "syncopation_score_meter")
@@ -68,7 +68,7 @@ def _no_value(row, found, kind, names, reason):
 
 
 def _empty_what_does_not_exist(row, found):
-    """Empty every cell that is not a real measurement of this audio."""
+    """Empty every cell that is not a real value for this audio."""
     n_beats, n_onsets = row.get("n_beats"), row.get("n_onsets")
 
     if n_beats is not None and n_beats < 2:
@@ -89,7 +89,8 @@ def _empty_what_does_not_exist(row, found):
     lufs = row.get("loudness_lufs")
     if _has_no_value(lufs):
         _no_value(row, found, "missing", ("loudness_lufs",),
-                  "shorter than 0.4 s" if math.isnan(lufs) else "too quiet to measure")
+                  "shorter than 0.4 s" if math.isnan(lufs)
+                  else "quieter than -70 LUFS, the lower limit of the standard")
 
     if "pitch_conf_mean" in row and "pitch_median_hz" not in row:
         _no_value(row, found, "missing", PITCH_COLUMNS[:3], "no pitched sound found")
@@ -100,7 +101,7 @@ def _empty_what_does_not_exist(row, found):
 
 
 def finish_row(row, problems=(), silent=False):
-    """Turn the measures of one file into its CSV row.
+    """Turn the descriptors of one file into its CSV row.
 
     ``problems`` are the steps that gave no result, each as
     ``(kind, column names, reason)`` with kind ``"missing"`` or ``"errors"``.
@@ -111,7 +112,7 @@ def finish_row(row, problems=(), silent=False):
     found = {"missing": [], "errors": []}
     if silent:
         row = {name: value for name, value in row.items() if name in _FILE_FACTS}
-        found["missing"].append(f"all measures: {SILENT_NOTE}")
+        found["missing"].append(f"all descriptors: {SILENT_NOTE}")
     else:
         for kind, names, reason in problems:
             _no_value(row, found, kind, names, reason)
@@ -144,7 +145,7 @@ def _defaults(function, **names):
 def provenance(rows):
     """The columns that say how the numbers in ``rows`` were made.
 
-    A model or a setting is named only when the export holds a measure that
+    A model or a setting is named only when the export holds a descriptor that
     comes from it.
     """
     from . import dsp, genre, rhythm, separate
@@ -194,7 +195,7 @@ def export_csv(rows, output_path=None):
     """Write the rows of one export to a CSV. Returns its path.
 
     The columns always come in the same order: session and filename,
-    ``status``, ``missing`` and ``errors``, the measures in the order of
+    ``status``, ``missing`` and ``errors``, the descriptors in the order of
     ``COLUMNS``, then how the numbers were made. An empty row (the gap between
     two sessions) stays empty.
     """
@@ -203,7 +204,7 @@ def export_csv(rows, output_path=None):
     seen = []
     for row in rows:
         seen += [name for name in row if name not in lead and name not in seen]
-    measures = [name for name in COLUMNS if name in seen]
-    measures += [name for name in seen if name not in COLUMNS]
+    descriptors = [name for name in COLUMNS if name in seen]
+    descriptors += [name for name in seen if name not in COLUMNS]
     full = [{**row, **how} if row else row for row in rows]
-    return write_to_csv(full, output_path=output_path, columns=lead + measures + list(how))
+    return write_to_csv(full, output_path=output_path, columns=lead + descriptors + list(how))

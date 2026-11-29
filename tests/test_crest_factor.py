@@ -1,4 +1,4 @@
-"""Tests for the crest factor (peak-to-RMS, dB) measure, issue #7."""
+"""Tests for the crest factor (peak-to-RMS, dB) descriptor, issue #7."""
 import numpy as np
 import pytest
 
