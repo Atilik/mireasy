@@ -36,7 +36,7 @@ You can work in two ways:
    session.process_and_save("results")
    ```
 
-Both examples write a CSV with one row per song.
+Both examples write a CSV with one row per song. [Using MIReasy](guide.md) has full examples for both ways.
 
 ---
 
