@@ -50,8 +50,9 @@ def _missing(pairs, objects):
 
 def test_guide_uses_shell_variable_names():
     # Regression: the guide said `stimuli(3)` / `stimuli.help()`, but the shell
-    # defines `session`. Checks `name(3)`, `name("x")` and `name.method(`.
-    calls = re.findall(r"`([a-z_]\w*)(?:\((?:\d+|\"[^\"]*\")\)|\.\w+\()",
+    # defines `session`. Checks `name(3)`, `name("x")` and `name.method(`, in
+    # the text and in what the examples type at the `>>> ` prompt.
+    calls = re.findall(r"(?:`|>>> )([a-z_]\w*)(?:\((?:\d+|\"[^\"]*\")\)|\.\w+\()",
                        _read("docs/guide.md"))
     assert len(calls) > 10
     assert set(calls) <= {"stimulus", "session", "participant"}
