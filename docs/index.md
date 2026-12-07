@@ -12,9 +12,31 @@ Please see the [Audio descriptors](audio_descriptors.md) page for more informati
 software and download the analysis models once. Your audio files and your results never
 leave your machine.
 
-You can work in two ways: an interactive shell to load, analyze, and visualize audio
-individually, by session (folder of songs), or by participant (folder of sessions); or from
-your own Python scripts and notebooks ([Audio descriptors](audio_descriptors.md)).
+You can work in two ways:
+
+1. **An interactive shell** to load, analyze, and visualize audio individually, by session
+   (folder of songs), or by participant (folder of sessions).
+
+   ```bash
+   mireasy --demo
+   ```
+
+   ```python
+   >>> stimulus.bpm
+   120.0
+   >>> session.process_and_save("results")
+   ```
+
+2. **Your own Python scripts and notebooks.**
+
+   ```python
+   from mireasy import Session
+
+   session = Session("/path/to/my_stimuli")
+   session.process_and_save("results")
+   ```
+
+Both examples write a CSV with one row per song.
 
 ---
 
@@ -26,7 +48,7 @@ your own Python scripts and notebooks ([Audio descriptors](audio_descriptors.md)
 **From the terminal** (after [installation](installation.md)):
 
 ```bash
-python -c 'from mireasy import mireasy; mireasy("/path/to/my_stimuli").process_and_save(".")'
+python -c 'from mireasy import Session; Session("/path/to/my_stimuli").process_and_save(".")'
 ```
 
 You get a CSV with one row per stimulus and 45 columns of audio descriptors. `bpm` is your

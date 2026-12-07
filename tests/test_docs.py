@@ -107,3 +107,19 @@ def test_help_names_exist(objects, capsys, who, helper):
                   for n in _expand(token)]
     assert len(pairs) > 5
     assert _missing(pairs, objects) == []
+
+
+def test_examples_import_names_that_exist():
+    # Regression: the home page said `from mireasy import mireasy`. That gives
+    # the module of that name, not a function, so the example stopped with
+    # "'module' object is not callable".
+    import mireasy
+    docs = os.path.join(REPO, "docs")
+    pages = ["README.md"] + [os.path.join("docs", name) for name in sorted(os.listdir(docs))
+                             if name.endswith(".md")]
+    found = []
+    for page in pages:
+        for names in re.findall(r"from mireasy import ([\w, ]+)", _read(page)):
+            found += [(page, name.strip()) for name in names.split(",")]
+    assert len(found) >= 3
+    assert [pair for pair in found if pair[1] not in mireasy.__all__] == []
