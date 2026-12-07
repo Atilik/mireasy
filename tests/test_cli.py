@@ -129,6 +129,27 @@ def test_main_single_file_namespace(sine_wav, run_main, capsys):
     assert "session(1)" not in out and "stimulus.help()" in out
 
 
+def test_shell_shows_the_path_of_a_saved_csv_once(participant_folder, tmp_path,
+                                                  monkeypatch, capsys):
+    # Regression: the participant's save commands return the path of the CSV,
+    # and the shell showed it a second time under the "CSV saved" line.
+    import io
+    import mireasy.mireasy as core
+    monkeypatch.setattr(core, "clear", lambda: None)
+    typed = f'participant.save({str(tmp_path)!r})\n"x" * 3\n'
+    monkeypatch.setattr(sys, "stdin", io.StringIO(typed))
+    hook = sys.displayhook
+    assert core.main([participant_folder]) == 0
+    out = capsys.readouterr().out
+    saved = [line for line in out.splitlines() if "CSV saved → " in line]
+    assert len(saved) == 1
+    path = saved[0].split("CSV saved → ")[1]
+    assert os.path.isfile(path)
+    assert out.count(path) == 1             # on the screen once
+    assert "'xxx'" in out                   # any other value is still shown
+    assert sys.displayhook is hook          # and the shell cleans up after itself
+
+
 # ── `python -m mireasy` (the README's run command) ─────────
 
 def test_python_dash_m_mireasy(sine_wav):

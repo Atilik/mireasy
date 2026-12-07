@@ -302,7 +302,7 @@ def plot_session_boxplots(session):
     """
     import numpy as np
 
-    # Ensure per-item metrics are computed
+    # Ensure per-item descriptors are computed
     has_bpm = any(getattr(s, '_bpm', None) is not None for s in session.items)
     has_sync = any(s.toussaint_syncopation_score is not None for s in session.items)
     if not has_bpm and not has_sync:

@@ -46,6 +46,16 @@ def load_audio(audio_file_path, sr=44100, mono=False):
     return y, sr
 
 
+class SavedPath(str):
+    """The path of a file that a save command has just written.
+
+    A save command prints "CSV saved → <path>" and can also return the path,
+    so a script can open the file. The interactive shell shows whatever a
+    command returns, which would put the same path on the screen twice. It
+    leaves values of this type out (see ``main`` in mireasy.py).
+    """
+
+
 def write_to_csv(rows, output_path=None, columns=None):
     """
     Write a list of row-dicts to a timestamped CSV inside an
@@ -97,7 +107,7 @@ def write_to_csv(rows, output_path=None, columns=None):
         writer.writerows(rows)
 
     print(f"CSV saved → {csv_path}")
-    return csv_path
+    return SavedPath(csv_path)
 
 
 # ──────────────────────────────────────────────
@@ -153,7 +163,7 @@ def stimulus_help(stimulus):
     print("  .classify()                : Run ALL classifiers + pitch at once")
     print("  .save(path)                : Save current attributes to CSV")
     print("  .save_timeseries(path)     : Save all time series as .npz")
-    print("  .process_and_save(path)    : Compute all metrics, then save CSV")
+    print("  .process_and_save(path)    : Compute all audio descriptors, then save CSV")
     print("  .partial_process_save(rhythm=True, ...) : Compute only selected groups")
     print("                               (rhythm, syncopation, genre, pitch, key, spectral)")
     print("  .help()                    : Show attributes and methods")
@@ -282,7 +292,7 @@ def session_help(session):
     print("  .boxplot()                 : Plot boxplots for BPM, LUFS, syncopation")
     print("  .save(path)                : Save current attributes to CSV")
     print("  .save_timeseries(path)     : Save all time series as .npz")
-    print("  .process_and_save(path)    : Compute all metrics, then save CSV")
+    print("  .process_and_save(path)    : Compute all audio descriptors, then save CSV")
     print("  .partial_process_save(rhythm=True, ...) : Compute only selected groups")
     print("  .help()                    : Show this message")
     print("  .print()                   : Summary with item listing")
@@ -330,7 +340,7 @@ def participant_help(participant):
     print("  participant[i]                 : Get the i-th session (1-based)")
     print("  participant['name']            : Get session by partial folder name match")
     print("  .save(path)                : Save current attributes of all sessions to CSV")
-    print("  .process_and_save(path)    : Compute all metrics for every session, then save")
+    print("  .process_and_save(path)    : Compute all audio descriptors for every session, then save")
     print("  .partial_process_save(rhythm=True, ...) : Compute only selected groups")
     print("  .help()                    : Show this message")
     print("  .print()                   : Summary with session listing")

@@ -296,8 +296,7 @@ Processing 2 items...
 [... two progress bars, then one block per song ...]
 
 Processing complete.
-CSV saved → results/Analysis_07-12-2026/mireasy_23-09-39.csv
-'results/Analysis_07-12-2026/mireasy_23-09-39.csv'
+CSV saved → results/Analysis_08-12-2026/mireasy_00-12-32.csv
 ```
 
 You get one CSV for the whole participant. Its first column, `session`, holds the session folder of each song, and an empty row separates the sessions:

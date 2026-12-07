@@ -124,3 +124,15 @@ def test_examples_import_names_that_exist():
             found += [(page, name.strip()) for name in names.split(",")]
     assert len(found) >= 3
     assert [pair for pair in found if pair[1] not in mireasy.__all__] == []
+
+
+@pytest.mark.parametrize("who, helper", [
+    ("stimulus", stimulus_help),
+    ("session", session_help),
+    ("participant", participant_help),
+])
+def test_help_says_audio_descriptors(objects, capsys, who, helper):
+    # One word for the values the tool computes: "audio descriptors".
+    helper(objects[who])
+    text = capsys.readouterr().out.lower()
+    assert "metric" not in text and "measure" not in text

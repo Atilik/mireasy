@@ -55,7 +55,7 @@ Developers are welcome. The workflow is standard:
      fast** (synthetic audio, no model downloads), and new tests should be too.
    - Anything needing networks or heavy models goes behind the
      `MIREASY_RUN_SLOW=1` gate.
-   - New user-facing attributes/metrics need a row in `docs/audio_descriptors.md`. The
+   - New user-facing attributes/audio descriptors need a row in `docs/audio_descriptors.md`. The
      doc-drift tests will remind you.
 4. Open a **pull request** against `main` describing what and why. For larger
    changes, open an issue first so we can discuss the approach before you

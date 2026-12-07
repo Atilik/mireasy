@@ -8,7 +8,7 @@ from datetime import datetime
 
 from .plot import plot_beats as _plot_beats, plot_waveform as _plot_waveform, plot_beats_and_onsets as _plot_beats_and_onsets, plot_interactive as _plot_interactive, plot_session_boxplots as _plot_session_boxplots, plot_spectrogram as _plot_spectrogram
 from .rhythm import detect_beats, get_bpm, onset_detection, syncopation_score
-from .core import load_audio, stimulus_help as _stimulus_help, stimulus_print as _stimulus_print, stimulus_print_all as _stimulus_print_all, session_help as _session_help, session_print as _session_print, participant_help as _participant_help, participant_print as _participant_print, clear, AUDIO_EXTS, natural_key, VOICED_CONFIDENCE
+from .core import load_audio, stimulus_help as _stimulus_help, stimulus_print as _stimulus_print, stimulus_print_all as _stimulus_print_all, session_help as _session_help, session_print as _session_print, participant_help as _participant_help, participant_print as _participant_print, clear, AUDIO_EXTS, natural_key, VOICED_CONFIDENCE, SavedPath
 from .export import (finish_row, failed_row, export_csv,
                      CLASSIFIER_COLUMNS, PITCH_COLUMNS, SYNCOPATION_COLUMNS)
 from .dsp import normalize, get_loudness, get_rms, get_crest_factor_db, compute_fluctuation as _compute_fluctuation, spectral_irregularity as _spectral_irregularity, compute_spectral_features as _compute_spectral_features
@@ -822,7 +822,7 @@ class Stimulus:
 
     def process_and_save(self, output_path=None, timeseries=False):
         """
-        Compute ALL metrics (BPM, separation, syncopation) then save to CSV.
+        Compute ALL audio descriptors (BPM, separation, syncopation) then save to CSV.
 
         Parameters
         ----------
@@ -1130,7 +1130,7 @@ class Session:
 
     def process_and_save(self, output_path=None, index=None, timeseries=False):
         """
-        Compute ALL metrics, then save to CSV.
+        Compute ALL audio descriptors, then save to CSV.
 
         Parameters
         ----------
@@ -1360,7 +1360,7 @@ class Participant:
 
     def process_and_save(self, output_path=None, index=None, timeseries=False):
         """
-        Compute ALL metrics, then save to CSV.
+        Compute ALL audio descriptors, then save to CSV.
 
         Parameters
         ----------
@@ -1658,7 +1658,19 @@ def main(argv=None):
             "  stimulus         -> the loaded song\n"
             "  stimulus.play()  -> open the interactive player\n"
         )
-    code.interact(local=ns, banner="")
+    # The shell shows what a command returns. A save command has already
+    # printed "CSV saved → <path>", so the path it returns is not shown again.
+    show = sys.displayhook
+
+    def show_once(value):
+        if not isinstance(value, SavedPath):
+            show(value)
+
+    sys.displayhook = show_once
+    try:
+        code.interact(local=ns, banner="")
+    finally:
+        sys.displayhook = show
     return 0
 
 
