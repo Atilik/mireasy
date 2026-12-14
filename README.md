@@ -72,6 +72,10 @@ mireasy stands on established open-source MIR software. If you use mireasy in yo
 research, please also cite the tools that computed your descriptors: they are listed on the
 [Audio descriptors](https://mireasy.readthedocs.io/en/latest/audio_descriptors.html#references) page.
 
+## Funding
+
+This work has been supported by the National Center for Complementary and Integrative Health of the National Institutes of Health (USA) under award number R34AT012943.
+
 ## License
 
 **MIReasy is intended for non-commercial research.** Some of the pretrained models it uses have
