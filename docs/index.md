@@ -101,6 +101,10 @@ If you use MIReasy in your research, please cite it:
 Please also cite the tools that computed your descriptors. They are listed on the
 [Audio descriptors](audio_descriptors.md#references) page.
 
+## Funding
+
+This work has been supported by the National Center for Complementary and Integrative Health of the National Institutes of Health (USA) under award number R34AT012943.
+
 ## License and intended use
 
 **MIReasy is intended for non-commercial research.** Some of the pretrained models it uses have
