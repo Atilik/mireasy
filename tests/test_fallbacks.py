@@ -102,6 +102,7 @@ def fake_demucs(monkeypatch):
             self.devices.append(str(device))
             return self
 
+    monkeypatch.setattr(sep, "ENGINE", "torch")        # a device is a PyTorch matter
     monkeypatch.setattr(sep, "_MODEL", FakeModel())
     monkeypatch.setattr(sep, "apply_model",
                         lambda model, mix, **kw: torch.zeros(1, len(model.sources), *mix.shape[1:]))

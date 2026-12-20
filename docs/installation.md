@@ -48,7 +48,7 @@ For your own audio:
 mireasy /path/to/your/audio/
 ```
 
-You can drag your audio folder into the Terminal instead of typing its path. The first analysis takes longer, because the beat tracker and Demucs download their own models once (about 160 MB). [Using MIReasy](guide.md) explains everything you can do from here.
+You can drag your audio folder into the Terminal instead of typing its path. The first analysis takes longer, because the beat tracker and Demucs download their own models once (about 400 MB). [Using MIReasy](guide.md) explains everything you can do from here.
 
 ## Updating and removing
 

@@ -1,10 +1,12 @@
 """Tests for mireasy/separate.py.
 
-Default tests exercise the fast paths: input validation, audio loading and
-how the model is loaded (with stand-ins, no model). The real Demucs separation
-runs only with MIREASY_RUN_SLOW=1 AND the model already on disk.
+Default tests exercise the fast paths: input validation, audio loading, how
+the song is cut and joined for the ONNX model, and how the models are loaded
+(with stand-ins, no model). The real Demucs separation runs only with
+MIREASY_RUN_SLOW=1 AND the model already on disk.
 """
 import glob
+import hashlib
 import os
 import shutil
 import subprocess
@@ -31,10 +33,37 @@ def _demucs_model_on_disk():
     return isinstance(try_to_load_from_cache("adefossez/HTDemucs", "htdemucs.yaml"), str)
 
 
+def _onnx_model_on_disk():
+    """The htdemucs ONNX file sits in MIReasy's own models folder."""
+    from mireasy.paths import models_dir
+    from mireasy.separate import ONNX_FILE
+    return os.path.isfile(os.path.join(models_dir(), ONNX_FILE))
+
+
 SLOW = pytest.mark.skipif(
     not (RUN_SLOW and _demucs_model_on_disk()),
     reason="set MIREASY_RUN_SLOW=1 (and have htdemucs on disk) to run Demucs",
 )
+SLOW_ONNX = pytest.mark.skipif(
+    not (RUN_SLOW and _onnx_model_on_disk()),
+    reason="set MIREASY_RUN_SLOW=1 (and have htdemucs.onnx on disk) to run Demucs on ONNX",
+)
+# The slow separation tests run once with each engine.
+ENGINES = [pytest.param("onnx", marks=SLOW_ONNX), pytest.param("torch", marks=SLOW)]
+
+
+@pytest.fixture
+def engine(request, monkeypatch):
+    import mireasy.separate as sep
+    monkeypatch.setattr(sep, "ENGINE", request.param)
+    return request.param
+
+
+@pytest.fixture
+def torch_engine(monkeypatch):
+    """Run the PyTorch engine (the default is ONNX Runtime)."""
+    import mireasy.separate as sep
+    monkeypatch.setattr(sep, "ENGINE", "torch")
 
 
 @pytest.fixture
@@ -111,7 +140,7 @@ def test_load_audio_m4a(clicks_m4a):
 
 # ── reproducibility contract (fast, no model) ───────────────
 
-def test_separate_disables_random_shifts(sine_wav, monkeypatch):
+def test_separate_disables_random_shifts(sine_wav, monkeypatch, torch_engine):
     # Regression: Demucs's default shifts=1 applies a random 0–0.5 s time
     # shift before separating, so identical input gave slightly different
     # stems, and syncopation scores that drifted a few points between runs.
@@ -206,7 +235,7 @@ def test_demucs_without_the_hub_loads_as_before(monkeypatch):
     assert sep._load_model() == "htdemucs from the torch cache"
 
 
-def test_the_model_is_loaded_once_and_reused(sine_wav, monkeypatch):
+def test_the_model_is_loaded_once_and_reused(sine_wav, monkeypatch, torch_engine):
     import torch
     import mireasy.separate as sep
     loads = []
@@ -219,6 +248,146 @@ def test_the_model_is_loaded_once_and_reused(sine_wav, monkeypatch):
     assert loads == [1]
 
 
+# ── the ONNX engine (fast, a stand-in for the model) ────────
+
+class _FakeSession:
+    """Stands in for the ONNX Runtime session. Source number k comes out as
+    (k + 1) times the input, so a correct cut-and-join gives it back exactly."""
+
+    def __init__(self, segment):
+        self.segment = segment
+        self.pieces = []
+
+    def get_inputs(self):
+        return [types.SimpleNamespace(name="mix", shape=[1, 2, self.segment])]
+
+    def run(self, outputs, feed):
+        piece = feed["mix"]
+        assert piece.shape == (1, 2, self.segment) and piece.dtype == np.float32
+        self.pieces.append(piece[0].copy())
+        return [np.stack([piece[0] * (k + 1) for k in range(4)])[np.newaxis]]
+
+
+@pytest.mark.parametrize("length", [1, 300, 999, 1000, 1001, 2600, 7501])
+def test_onnx_pieces_are_joined_back_into_the_whole_song(length):
+    # A song shorter than one piece, exactly one piece, and several pieces: the
+    # stems must come out in full length and in the right place.
+    import mireasy.separate as sep
+    rng = np.random.default_rng(length)
+    mix = rng.uniform(-1, 1, (2, length)).astype(np.float32)
+    session = _FakeSession(segment=1000)
+    stems = sep._apply_onnx(session, mix, progress=False)
+    assert stems.shape == (4, 2, length) and stems.dtype == np.float32
+    for k in range(4):
+        assert np.allclose(stems[k], mix * (k + 1), atol=1e-5)
+    assert len(session.pieces) == len(range(0, length, 750))     # pieces overlap by a quarter
+
+
+def test_onnx_pieces_follow_the_overlap_setting(monkeypatch):
+    # The CSV reports demucs_overlap, so the ONNX engine must really use it.
+    import mireasy.separate as sep
+    mix = np.zeros((2, 4000), dtype=np.float32)
+    for overlap, pieces in ((0.25, 6), (0.5, 8)):
+        monkeypatch.setattr(sep, "OVERLAP", overlap)
+        session = _FakeSession(segment=1000)
+        sep._apply_onnx(session, mix, progress=False)
+        assert len(session.pieces) == pieces
+
+
+def test_onnx_short_last_piece_is_filled_with_the_audio_around_it():
+    # As Demucs does: the model sees real audio left and right of a short
+    # piece, and silence only where the song has ended.
+    import mireasy.separate as sep
+    mix = np.arange(2 * 2600, dtype=np.float32).reshape(2, 2600) + 1.0      # no zeros in it
+    session = _FakeSession(segment=1000)
+    sep._apply_onnx(session, mix, progress=False)
+    last = session.pieces[-1]             # covers samples 2250..2599: 350 of 1000
+    assert np.array_equal(last[:, :675], mix[:, 1925:2600])       # 325 real samples before it
+    assert not last[:, 675:].any()                                # then the song is over
+
+
+def test_separate_with_onnx_returns_mono_target_and_the_rest(sine_wav, monkeypatch, capsys):
+    import mireasy.separate as sep
+    monkeypatch.setattr(sep, "_onnx_session", lambda: _FakeSession(segment=44100))
+    mix = sep._load_audio_array(sine_wav, 44100, 2).mean(axis=0)
+    drums, rest, sr = sep.separate(sine_wav, target_source="drums")
+    assert sr == 44100 and drums.ndim == rest.ndim == 1 and len(drums) == len(mix)
+    assert np.allclose(drums, mix * 1, atol=1e-5)                 # source 1 of the stand-in
+    assert np.allclose(rest, mix * (2 + 3 + 4), atol=1e-4)        # the three other sources
+    vocals, rest, _ = sep.separate(sine_wav, target_source="vocals")
+    assert np.allclose(vocals, mix * 4, atol=1e-5) and np.allclose(rest, mix * (1 + 2 + 3), atol=1e-4)
+    assert "100%" in capsys.readouterr().err                      # the progress bar, as with Demucs
+
+
+def test_onnx_engine_says_that_it_does_not_use_a_gpu(sine_wav, monkeypatch, capsys):
+    import mireasy.separate as sep
+    monkeypatch.setattr(sep, "_onnx_session", lambda: _FakeSession(segment=44100))
+    sep.separate(sine_wav, target_source="drums", gpu=True)
+    assert "runs on the CPU" in capsys.readouterr().out
+    sep.separate(sine_wav, target_source="drums")
+    assert "runs on the CPU" not in capsys.readouterr().out
+
+
+def _fake_download(monkeypatch, content):
+    import mireasy.download_models as dm
+    calls = []
+
+    def download(url, dest):
+        calls.append(url)
+        with open(dest, "wb") as f:
+            f.write(content)
+    monkeypatch.setattr(dm, "download", download)
+    return calls
+
+
+def test_onnx_model_is_downloaded_once_and_checked(tmp_path, monkeypatch, capsys):
+    import mireasy.separate as sep
+    content = b"the model file"
+    monkeypatch.setattr(sep, "models_dir", lambda: str(tmp_path / "models"))
+    monkeypatch.setattr(sep, "ONNX_SHA256", hashlib.sha256(content).hexdigest())
+    calls = _fake_download(monkeypatch, content)
+
+    path = sep._onnx_model_path()
+    assert path == str(tmp_path / "models" / sep.ONNX_FILE)
+    with open(path, "rb") as f:
+        assert f.read() == content
+    assert calls == [sep.ONNX_URL] and "only once" in capsys.readouterr().out
+    assert sep._onnx_model_path() == path and calls == [sep.ONNX_URL]      # on disk: no download
+    assert os.listdir(tmp_path / "models") == [sep.ONNX_FILE]
+
+
+def test_onnx_model_that_is_not_the_expected_file_is_not_kept(tmp_path, monkeypatch):
+    # A changed or broken file must never be used for an analysis.
+    import mireasy.separate as sep
+    monkeypatch.setattr(sep, "models_dir", lambda: str(tmp_path))
+    _fake_download(monkeypatch, b"something else")
+    with pytest.raises(RuntimeError, match="not the expected file"):
+        sep._onnx_model_path()
+    assert os.listdir(tmp_path) == []
+
+
+def test_onnx_address_names_one_fixed_file():
+    # The address holds the exact state of the file (not "main"), and the
+    # fingerprint is a full SHA-256.
+    import mireasy.separate as sep
+    assert "/resolve/main/" not in sep.ONNX_URL and sep.ONNX_URL.endswith("/" + sep.ONNX_FILE)
+    assert len(sep.ONNX_SHA256) == 64 and int(sep.ONNX_SHA256, 16) >= 0
+
+
+def test_onnx_session_is_made_once_on_the_cpu(monkeypatch):
+    import mireasy.separate as sep
+    made = []
+
+    def session(path, providers):
+        made.append((path, providers))
+        return "the session"
+    monkeypatch.setitem(sys.modules, "onnxruntime", types.SimpleNamespace(InferenceSession=session))
+    monkeypatch.setattr(sep, "_SESSION", None)
+    monkeypatch.setattr(sep, "_onnx_model_path", lambda: "/models/htdemucs.onnx")
+    assert sep._onnx_session() == "the session" and sep._onnx_session() == "the session"
+    assert made == [("/models/htdemucs.onnx", ["CPUExecutionProvider"])]
+
+
 # ── full separation (slow, model required) ──────────────────
 
 @pytest.mark.skipif(not (RUN_SLOW and os.environ.get("CI")),
@@ -229,6 +398,8 @@ def test_on_ci_the_demucs_model_is_on_disk():
     # so there a missing model must be an error.
     assert _demucs_model_on_disk(), \
         "htdemucs is not on disk, so the Demucs tests would be skipped (see 'Warm model caches')"
+    assert _onnx_model_on_disk(), \
+        "htdemucs.onnx is not on disk, so the ONNX tests would be skipped (see 'Warm model caches')"
 
 
 @SLOW
@@ -249,8 +420,50 @@ def test_model_on_disk_loads_without_any_internet_lookup(monkeypatch):
     assert asked == []
 
 
-@SLOW
-def test_separate_drums_end_to_end(click_wav):
+@SLOW_ONNX
+def test_onnx_model_on_disk_loads_without_any_internet_lookup(monkeypatch):
+    import socket
+    import mireasy.separate as sep
+    asked = []
+    lookup = socket.getaddrinfo
+
+    def spy(host, *args, **kwargs):
+        asked.append(host)
+        return lookup(host, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", spy)
+    monkeypatch.setattr(sep, "_SESSION", None)
+    assert sep._onnx_session() is not None
+    assert asked == []
+
+
+@SLOW_ONNX
+def test_the_onnx_file_on_disk_is_the_expected_one():
+    import mireasy.separate as sep
+    assert sep._sha256(sep._onnx_model_path()) == sep.ONNX_SHA256
+
+
+@pytest.mark.skipif(not (RUN_SLOW and _demucs_model_on_disk() and _onnx_model_on_disk()),
+                    reason="set MIREASY_RUN_SLOW=1 (and have both htdemucs models on disk)")
+def test_onnx_and_pytorch_give_the_same_stems(monkeypatch):
+    # The reason ONNX can be the default: it is the same model, cut and joined
+    # the same way, so the stems are the same as from Demucs on PyTorch.
+    import mireasy.separate as sep
+    from mireasy.paths import SAMPLE_STIMULI_DIR
+    for name in ("01_steady_drums_120bpm.mp3", "03_melody_a_minor_140bpm.mp3"):
+        song = os.path.join(SAMPLE_STIMULI_DIR, name)
+        monkeypatch.setattr(sep, "ENGINE", "onnx")
+        drums_onnx, rest_onnx, _ = sep.separate(song, target_source="drums")
+        monkeypatch.setattr(sep, "ENGINE", "torch")
+        drums_torch, rest_torch, _ = sep.separate(song, target_source="drums")
+        assert drums_onnx.shape == drums_torch.shape
+        assert np.abs(drums_onnx - drums_torch).max() < 1e-3, name
+        assert np.abs(rest_onnx - rest_torch).max() < 1e-3, name
+        assert np.corrcoef(drums_onnx, drums_torch)[0, 1] > 0.9999, name
+
+
+@pytest.mark.parametrize("engine", ENGINES, indirect=True)
+def test_separate_drums_end_to_end(click_wav, engine):
     target, accompaniment, sr = separate(click_wav, target_source="drums")
     assert isinstance(target, np.ndarray) and target.ndim == 1
     assert isinstance(accompaniment, np.ndarray) and accompaniment.ndim == 1
@@ -258,8 +471,8 @@ def test_separate_drums_end_to_end(click_wav):
     assert sr > 0
 
 
-@SLOW
-def test_separate_48k_at_model_rate(clicks_48k):
+@pytest.mark.parametrize("engine", ENGINES, indirect=True)
+def test_separate_48k_at_model_rate(clicks_48k, engine):
     target, accompaniment, sr = separate(clicks_48k, target_source="drums")
     assert sr == 44100 and len(target) == 3 * 44100
     # The stems must add back up to the input, proves rate and timing are
@@ -268,14 +481,14 @@ def test_separate_48k_at_model_rate(clicks_48k):
     assert np.corrcoef(mix, target + accompaniment)[0, 1] > 0.9
 
 
-@SLOW
-def test_separate_m4a(clicks_m4a):
+@pytest.mark.parametrize("engine", ENGINES, indirect=True)
+def test_separate_m4a(clicks_m4a, engine):
     target, accompaniment, sr = separate(clicks_m4a, target_source="drums")
     assert sr == 44100 and len(target) == len(accompaniment) > 0
 
 
-@SLOW
-def test_separate_loop_stable_and_reproducible(click_wav):
+@pytest.mark.parametrize("engine", ENGINES, indirect=True)
+def test_separate_loop_stable_and_reproducible(click_wav, engine):
     # Two regressions in one: (1) torch used to be pinned to 1 thread over a
     # segfault fear in loops, re-verified stable multi-threaded; (2) stems
     # used to differ between runs because of Demucs's random-shift default

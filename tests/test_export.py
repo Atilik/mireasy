@@ -25,7 +25,7 @@ from mireasy.export import (CLASSIFIER_COLUMNS, COLUMNS, PITCH_COLUMNS, SILENT_N
 from mireasy.mireasy import Participant, Session, Stimulus
 from conftest import RUN_SLOW, SR, make_sine
 from test_genre import CREPE_PRESENT, MODELS_PRESENT
-from test_separate import _demucs_model_on_disk
+from test_separate import _onnx_model_on_disk
 from test_stimulus import fake_models  # noqa: F401  (fixture re-export)
 
 HOW_COLUMNS = ["mireasy_version", "analysis_date", "software_versions", "parameters"]
@@ -392,7 +392,7 @@ def test_every_export_names_version_date_software_and_settings():
     assert f"fluctuation_bands={defaults['n_bands'].default}" in how["parameters"]
 
 
-def test_a_model_is_named_only_when_one_of_its_descriptors_is_in_the_export():
+def test_a_model_is_named_only_when_one_of_its_descriptors_is_in_the_export(monkeypatch):
     basics = provenance([{"filename": "a.wav", "loudness_lufs": -20.0}])
     assert not {"beat_model", "separation_model", "classifier_models", "pitch_model",
                 "key_method"} & set(basics)
@@ -402,7 +402,13 @@ def test_a_model_is_named_only_when_one_of_its_descriptors_is_in_the_export():
                               "genre": "Rock", "pitch_conf_mean": 0.9, "key": "C",
                               "spectral_centroid_mean": 900.0}])
     assert everything["beat_model"].startswith(f"BEAT THIS! {rhythm.BEAT_CHECKPOINT} (beat-this ")
-    assert everything["separation_model"].startswith(f"{separate.MODEL_NAME} (demucs ")
+    assert everything["separation_model"].startswith(
+        f"{separate.MODEL_NAME} ONNX {separate.ONNX_SHA256[:8]} (onnxruntime ")
+    assert "unknown" not in everything["separation_model"]
+    assert "onnxruntime " in everything["software_versions"]
+    monkeypatch.setattr(separate, "ENGINE", "torch")       # the cell names the engine that ran
+    with_torch = provenance([{"filename": "a.wav", "syncopation_score": 30}])
+    assert with_torch["separation_model"].startswith(f"{separate.MODEL_NAME} (demucs ")
     models = everything["classifier_models"].split("; ")
     assert models == [genre.EFFNET_FILE[:-3], *genre._HEAD_FILES.values()] and len(models) == 7
     assert everything["pitch_model"] == "crepe-medium-1"
@@ -429,10 +435,14 @@ def test_the_settings_in_the_csv_are_the_ones_the_code_uses(sine_wav, monkeypatc
     def apply(model, mix, **kwargs):
         called.update(kwargs)
         return torch.zeros(1, 4, *mix.shape[1:])
+    monkeypatch.setattr(separate, "ENGINE", "torch")
     monkeypatch.setattr(separate, "_MODEL", Model())
     monkeypatch.setattr(separate, "apply_model", apply)
     separate.separate(sine_wav, target_source="drums")
     assert (called["shifts"], called["overlap"]) == (separate.SHIFTS, separate.OVERLAP)
+    # The ONNX engine never shifts, and tests/test_separate.py checks that it
+    # cuts the song with the same overlap setting.
+    assert separate.SHIFTS == 0
 
 
 def test_a_package_that_is_not_installed_is_reported_as_unknown():
@@ -483,7 +493,7 @@ def test_write_to_csv_takes_a_column_order(tmp_path):
 
 # ── the real models (slow tier) ─────────────────────────────
 
-@pytest.mark.skipif(not (RUN_SLOW and MODELS_PRESENT and CREPE_PRESENT and _demucs_model_on_disk()),
+@pytest.mark.skipif(not (RUN_SLOW and MODELS_PRESENT and CREPE_PRESENT and _onnx_model_on_disk()),
                     reason="set MIREASY_RUN_SLOW=1 (and have all models on disk)")
 def test_hard_files_end_to_end_with_the_real_models(tmp_path, monkeypatch, capsys):
     folder = tmp_path / "in"
@@ -521,7 +531,7 @@ def test_hard_files_end_to_end_with_the_real_models(tmp_path, monkeypatch, capsy
     assert descriptors == [name for name in COLUMNS if name in header]     # the fixed order
 
 
-@pytest.mark.skipif(not (RUN_SLOW and MODELS_PRESENT and CREPE_PRESENT and _demucs_model_on_disk()),
+@pytest.mark.skipif(not (RUN_SLOW and MODELS_PRESENT and CREPE_PRESENT and _onnx_model_on_disk()),
                     reason="set MIREASY_RUN_SLOW=1 (and have all models on disk)")
 def test_home_page_table_is_what_a_real_run_gives(tmp_path, monkeypatch):
     # The home page (docs/index.md) shows ten columns of the five test songs.

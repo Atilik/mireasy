@@ -91,6 +91,7 @@ def test_slow_tier_runs_the_real_models():
     assert run_step["env"]["MIREASY_RUN_SLOW"] == "1"
     warm = _runs("slow")
     assert "get_model('htdemucs')" in warm and "Audio2Beats" in warm
+    assert "_onnx_model_path()" in warm          # the default Demucs engine runs on ONNX
     # Demucs 4.1 keeps its model in the Hugging Face cache. Without it on disk
     # the Demucs tests are skipped and the slow tier tests no separation at all.
     cache = [s for s in steps if s.get("uses", "").startswith("actions/cache")][0]

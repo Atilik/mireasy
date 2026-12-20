@@ -162,7 +162,11 @@ def provenance(rows):
                              f"(beat-this {_version('beat-this')})")
         settings["beat_dbn"] = rhythm.BEAT_DBN
     if have & {"n_onsets", *SYNCOPATION_COLUMNS}:
-        out["separation_model"] = f"{separate.MODEL_NAME} (demucs {_version('demucs')})"
+        if separate.ENGINE == "onnx":
+            out["separation_model"] = (f"{separate.MODEL_NAME} ONNX {separate.ONNX_SHA256[:8]} "
+                                       f"(onnxruntime {_version('onnxruntime')})")
+        else:
+            out["separation_model"] = f"{separate.MODEL_NAME} (demucs {_version('demucs')})"
         settings.update(demucs_shifts=separate.SHIFTS, demucs_overlap=separate.OVERLAP,
                         drum_lowpass_hz=rhythm.DRUM_LOWPASS_HZ, onset_delta=rhythm.ONSET_DELTA,
                         **_defaults(rhythm.onset_detection, onset_hop_length="hop_length"))
@@ -184,7 +188,7 @@ def provenance(rows):
                                   spectral_hop_length="hop_length"))
 
     packages = ("numpy", "scipy", "librosa", "pyloudnorm", "torch", "beat-this", "demucs",
-                "essentia-tensorflow")
+                "onnxruntime", "essentia-tensorflow")
     out["software_versions"] = "; ".join(
         [f"python {platform.python_version()}"] + [f"{p} {_version(p)}" for p in packages])
     out["parameters"] = "; ".join(f"{name}={value}" for name, value in settings.items())

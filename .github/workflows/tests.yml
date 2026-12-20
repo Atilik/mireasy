@@ -169,7 +169,8 @@ jobs:
         uses: actions/cache@v4
         with:
           # Demucs 4.1 keeps its model in the Hugging Face cache, Demucs 4.0 and
-          # BEAT THIS! in the torch cache.
+          # BEAT THIS! in the torch cache. The htdemucs ONNX file sits next to
+          # the Essentia models in mireasy/models.
           path: |
             ~/.cache/torch
             ~/.cache/huggingface
@@ -182,6 +183,7 @@ jobs:
         run: |
           python download_models.py
           python -c "from demucs.pretrained import get_model; get_model('htdemucs')"
+          python -c "from mireasy.separate import _onnx_model_path; _onnx_model_path()"
           python -c "from beat_this.inference import Audio2Beats; Audio2Beats(checkpoint_path='final0', device='cpu', dbn=False)"
 
       - name: Run full suite including the slow tier

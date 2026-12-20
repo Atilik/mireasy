@@ -50,6 +50,9 @@ dependencies = [
   "pyloudnorm>=0.1",
   "mir_eval>=0.7",
   "demucs>=4.0,<5",
+  # Runs the htdemucs ONNX file (mireasy/separate.py). MIT.
+  "onnxruntime>=1.23,<2",
+  "tqdm>=4.65",
   "matplotlib>=3.9,<4",
   "ipython>=8",
   # Essentia: AGPL-3.0 code, CC BY-NC-SA 4.0 models (see DEPENDENCY_LICENSES.md).
