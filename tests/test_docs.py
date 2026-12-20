@@ -136,3 +136,26 @@ def test_help_says_audio_descriptors(objects, capsys, who, helper):
     helper(objects[who])
     text = capsys.readouterr().out.lower()
     assert "metric" not in text and "measure" not in text
+
+
+def test_home_page_walkthrough_matches_the_export():
+    # The walkthrough on the home page counts the columns of the CSV and shows
+    # some of them. Regression: it said "45 columns" long after that was true.
+    from mireasy.export import COLUMNS, _LEAD, provenance
+    from mireasy.paths import SAMPLE_STIMULI_DIR
+    home = _read("docs/index.md")
+    lead = [name for name in _LEAD if name != "session"]       # one folder: no session column
+    how = provenance([dict.fromkeys(COLUMNS, 1)])               # a row with every descriptor
+    total = len(lead) + len(COLUMNS) + len(how)
+    assert f"one row per stimulus and {total} columns" in home
+    assert f"| {len(COLUMNS)} audio descriptors |" in home
+    assert f"| {len(how)} columns, from `{list(how)[0]}` to `{list(how)[-1]}` |" in home
+
+    table = [line for line in home.splitlines() if line.startswith("| filename | status |")
+             or re.match(r"\| \d\d_\w+\.mp3 \|", line)]
+    shown = [cell.strip() for cell in table[0].strip("|").split("|")][:-1]
+    order = lead + list(COLUMNS)
+    assert f"ten of the {total} columns" in home and len(shown) == 10
+    assert shown == sorted(shown, key=order.index)             # in the order of the file
+    songs = sorted(name for name in os.listdir(SAMPLE_STIMULI_DIR) if name.endswith(".mp3"))
+    assert [row.split("|")[1].strip() for row in table[1:]] == songs

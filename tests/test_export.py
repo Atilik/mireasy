@@ -519,3 +519,42 @@ def test_hard_files_end_to_end_with_the_real_models(tmp_path, monkeypatch, capsy
         assert tone[column] != "", column
     descriptors = [name for name in header if name in COLUMNS]
     assert descriptors == [name for name in COLUMNS if name in header]     # the fixed order
+
+
+@pytest.mark.skipif(not (RUN_SLOW and MODELS_PRESENT and CREPE_PRESENT and _demucs_model_on_disk()),
+                    reason="set MIREASY_RUN_SLOW=1 (and have all models on disk)")
+def test_home_page_table_is_what_a_real_run_gives(tmp_path, monkeypatch):
+    # The home page (docs/index.md) shows ten columns of the five test songs.
+    # They must be what the tool gives today, so a changed model or setting
+    # cannot leave old numbers on the page. Text must be the same. Numbers may
+    # differ by 1 %, because audio decoding is not the same on every system.
+    import re
+    from mireasy.paths import SAMPLE_STIMULI_DIR
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(repo, "docs", "index.md"), encoding="utf-8") as f:
+        home = f.read().splitlines()
+    table = [line for line in home if line.startswith("| filename | status |")
+             or re.match(r"\| \d\d_\w+\.mp3 \|", line)]
+    shown = [cell.strip() for cell in table[0].strip("|").split("|")][:-1]
+    assert len(table) == 6 and len(shown) == 10
+
+    monkeypatch.setattr("builtins.input", lambda text="": "y")
+    Session(SAMPLE_STIMULI_DIR).process_and_save(str(tmp_path))
+    _, rows = _saved(tmp_path)
+    assert len(rows) == 5
+
+    def number(text):
+        try:
+            return float(text)
+        except ValueError:
+            return None
+
+    for line, row in zip(table[1:], rows):
+        cells = [cell.strip() for cell in line.strip("|").split("|")][:-1]
+        for name, on_page in zip(shown, cells):
+            real = row[name]
+            where = f"{row['filename']}, {name}: page {on_page!r}, tool {real!r}"
+            if number(on_page) is None or number(real) is None:
+                assert on_page == real, where
+            else:
+                assert number(on_page) == pytest.approx(number(real), rel=0.01, abs=0.01), where
